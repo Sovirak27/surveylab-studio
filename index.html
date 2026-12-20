@@ -1,0 +1,2809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SurveyLab Studio — CE321 Auto Leveling Calculator &amp; Visualizer</title>
+  <style>
+:root {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #cbd5e1;
+  --border-light: #e2e8f0;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --primary: #0369a1;
+  --primary-soft: #e0f2fe;
+  --accent: #0f766e;
+  --amber: #b45309;
+  --amber-soft: #fef3c7;
+  --green: #047857;
+  --green-soft: #d1fae5;
+  --red: #b91c1c;
+  --red-soft: #fee2e2;
+  --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.45;
+}
+
+/* Header */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #0369a1, #0f766e);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 4px 10px rgba(3, 105, 161, 0.25);
+}
+.brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; color: #0f172a; }
+.brand p { font-size: 11.5px; color: var(--text-muted); }
+
+.nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.nav-tab {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 12.2px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.nav-tab:hover { border-color: var(--primary); color: var(--primary); }
+.nav-tab.active {
+  background: #0369a1;
+  color: #ffffff;
+  border-color: #0369a1;
+  box-shadow: 0 3px 10px rgba(3, 105, 161, 0.25);
+}
+.nav-tab.ce-tab.active { background: #0f766e; border-color: #0f766e; }
+
+.top-actions { display: flex; gap: 8px; align-items: center; }
+
+/* Container */
+.container { max-width: 1420px; margin: 0 auto; padding: 18px 20px 36px; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+.card + .card { margin-top: 16px; }
+.card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.card-title { font-size: 14.5px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+.toolbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+/* Buttons */
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 6px 11px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+.btn-primary { background: #0369a1; color: #fff; border-color: #0369a1; }
+.btn-primary:hover { background: #075985; color: #fff; }
+.btn-teal { background: #0f766e; color: #fff; border-color: #0f766e; }
+.btn-teal:hover { background: #115e59; color: #fff; }
+.btn-danger { color: var(--red); border-color: #fecaca; background: #fff5f5; }
+.btn-danger:hover { background: #fee2e2; border-color: var(--red); color: var(--red); }
+.btn-sm { padding: 4px 8px; font-size: 11px; }
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.badge.pass { background: var(--green-soft); color: var(--green); }
+.badge.fail { background: var(--red-soft); color: var(--red); }
+.badge.warn { background: var(--amber-soft); color: var(--amber); }
+
+/* Parameter Bar */
+.param-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: 11.2px; font-weight: 700; color: var(--text-muted); }
+.field input, .field select {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #ffffff;
+  color: var(--text);
+}
+.field input:focus, .field select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(3, 105, 161, 0.14);
+}
+
+/* KPI Strip */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.kpi {
+  background: var(--surface-2);
+  border: 1px solid var(--border-light);
+  border-left: 3.5px solid var(--primary);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.kpi.green { border-left-color: #059669; }
+.kpi.red { border-left-color: #dc2626; }
+.kpi.amber { border-left-color: #d97706; }
+.kpi .k-lbl { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+.kpi .k-val { font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 2px; }
+.kpi.green .k-val { color: var(--green); }
+.kpi.red .k-val { color: var(--red); }
+.kpi.amber .k-val { color: var(--amber); }
+.kpi .k-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* Field Book Tables */
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.fb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  background: #ffffff;
+}
+.fb-table th {
+  background: #0f2942;
+  color: #ffffff;
+  font-size: 11.2px;
+  font-weight: 700;
+  padding: 8px 7px;
+  text-align: center;
+  border: 1px solid #1e3a5f;
+  white-space: nowrap;
+}
+.fb-table th.subhdr {
+  background: #1e3a5f;
+  font-size: 10.5px;
+  padding: 5px 6px;
+}
+.fb-table td {
+  padding: 4px 5px;
+  border: 1px solid var(--border-light);
+  text-align: center;
+  vertical-align: middle;
+}
+.fb-table tr:nth-child(even) td { background: #f8fafc; }
+.fb-table tr.ctrl-row td { background: #eff6ff; font-weight: 600; }
+.fb-table td.num-out {
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+}
+.fb-table td.rise-col { color: var(--green); }
+.fb-table td.fall-col { color: var(--red); }
+.fb-table td.hi-col { color: #b91c1c; }
+.fb-table td.rl-col { color: #0369a1; }
+.fb-table tfoot td {
+  background: #e2e8f0 !important;
+  font-weight: 800;
+  color: #0f172a;
+  padding: 7px 6px;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 12px;
+}
+
+.tbl-inp {
+  width: 100%;
+  min-width: 62px;
+  padding: 5px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  font-size: 12px;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  text-align: center;
+  background: #ffffff;
+}
+.tbl-inp.txt { font-family: inherit; text-align: left; min-width: 118px; }
+.tbl-inp.narrow { min-width: 64px; padding: 4px 3px; font-size: 11.5px; }
+.tbl-inp::-webkit-outer-spin-button,
+.tbl-inp::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tbl-inp[type=number] { -moz-appearance: textfield; }
+.tbl-inp:focus { outline: none; border-color: var(--primary); background: #f0f9ff; }
+
+.del-row-btn {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.del-row-btn:hover { background: #fee2e2; color: #dc2626; }
+
+/* Arithmetic Check Box */
+.check-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 12.5px;
+}
+.check-banner.pass { background: #ecfdf5; border-color: #6ee7b7; }
+.check-banner.fail { background: #fef2f2; border-color: #fca5a5; }
+.check-eq { font-family: 'JetBrains Mono', 'Consolas', monospace; font-weight: 700; color: #0f172a; }
+
+/* SVG Chart Frame */
+.chart-box {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  overflow: hidden;
+}
+.survey-svg { width: 100%; height: auto; display: block; }
+.empty-chart { padding: 28px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+/* CE321 Cross-Section Mini-Grid */
+.xs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  gap: 12px;
+}
+.xs-mini-card {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #ffffff;
+  padding: 8px;
+}
+.xs-mini-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+}
+.btn-mini-link {
+  border: none;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.btn-mini-link:hover { background: var(--primary); color: #fff; }
+
+/* Toggleable Calculation Steps */
+.steps-panel {
+  margin-top: 12px;
+  border-top: 1px dashed var(--border);
+  padding-top: 12px;
+  display: none;
+}
+.steps-panel.open { display: block; }
+.step-item {
+  background: var(--surface-2);
+  border-left: 3.5px solid var(--primary);
+  border-radius: 0 8px 8px 0;
+  padding: 10px 13px;
+  margin-bottom: 9px;
+}
+.step-item h4 { font-size: 13px; font-weight: 800; color: #0f172a; margin-bottom: 5px; }
+.step-formula {
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  padding: 6px 9px;
+  margin-top: 5px;
+  color: #1e293b;
+  overflow-x: auto;
+}
+
+.saved-badge {
+  font-size: 11px;
+  color: var(--green);
+  font-weight: 700;
+}
+
+@media print {
+  body { background: #ffffff !important; }
+  .topbar, .toolbar, .del-row-btn, .btn-mini-link { display: none !important; }
+  .card { box-shadow: none; break-inside: avoid; border-color: #94a3b8; }
+  .steps-panel { display: block !important; }
+  .tbl-inp { border: none; padding: 2px; background: transparent; }
+}
+
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">SL</div>
+      <div>
+        <h1>SurveyLab Studio — Auto Leveling</h1>
+        <p>CE321 Civil Engineering Surveying · Field-Book Calculator, Profiles &amp; Earthwork Visualizer</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="mainNav">
+      <button type="button" class="nav-tab active" data-tab="tab-diff">1. Differential Leveling</button>
+      <button type="button" class="nav-tab" data-tab="tab-long">2. Longitudinal Profile</button>
+      <button type="button" class="nav-tab" data-tab="tab-xs">3. Cross-Section Profile</button>
+      <button type="button" class="nav-tab" data-tab="tab-vol">4. Area &amp; Volume (Earthwork)</button>
+      <button type="button" class="nav-tab ce-tab" data-tab="tab-ce321">5. CE321 Field Sheet (5-Pt XS)</button>
+    </nav>
+
+    <div class="top-actions">
+      <button type="button" class="btn" id="btnExportCsv">📄 Export CSV</button>
+      <button type="button" class="btn btn-primary" id="btnPrintPdf">🖨 Print / Lab Report PDF</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- =================================================================== -->
+    <!-- MODULE 1: DIFFERENTIAL LEVELING (RISE & FALL + HI/HPC + LOOP)       -->
+    <!-- =================================================================== -->
+    <section id="tab-diff" class="tab-panel active">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📏 Module 1: Differential Leveling (Rise &amp; Fall + HI/HPC)</div>
+          <div class="toolbar">
+            <button type="button" class="btn btn-primary" id="d_loadLoop">Load Sample Loop</button>
+            <button type="button" class="btn btn-teal" id="d_loadInv">Load CE321 Slide 21 (Inverted Staff)</button>
+            <button type="button" class="btn" id="d_addRow">+ Add Row</button>
+            <button type="button" class="btn btn-danger" id="d_clear">Clear Table</button>
+          </div>
+        </div>
+
+        <div class="param-bar">
+          <div class="field">
+            <label for="d_startRL">Starting Benchmark (BM) RL (m)</label>
+            <input type="number" id="d_startRL" value="100.000" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="d_closeRL">Closing BM RL (m, optional for loop check)</label>
+            <input type="number" id="d_closeRL" value="100.000" step="0.01" placeholder="Leave blank if open" />
+          </div>
+          <div class="field">
+            <label for="d_allowMode">Allowable Misclosure Formula</label>
+            <select id="d_allowMode">
+              <option value="12sqrtK">Ordinary Leveling: ±12√K mm</option>
+              <option value="24sqrtK">Rough Leveling: ±24√K mm</option>
+              <option value="5sqrtN">By Setups: ±5√n mm</option>
+              <option value="custom">Custom Tolerance (mm)</option>
+            </select>
+          </div>
+          <div class="field" id="d_customWrap" style="display:none;">
+            <label for="d_customMm">Custom Allowable Error (mm)</label>
+            <input type="number" id="d_customMm" value="10" step="1" />
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="d_kpis"></div>
+
+        <div class="table-wrap">
+          <table class="fb-table" id="d_table">
+            <thead>
+              <tr>
+                <th>Station</th>
+                <th>BS (m)</th>
+                <th>IS (m)</th>
+                <th>FS (m)</th>
+                <th>Dist (m)</th>
+                <th>Rise (+)</th>
+                <th>Fall (−)</th>
+                <th>HI / HPC</th>
+                <th>Unadj. RL</th>
+                <th>Corr.</th>
+                <th>Adjusted RL</th>
+                <th>Remarks</th>
+                <th>×</th>
+              </tr>
+            </thead>
+            <tbody id="d_tbody"></tbody>
+            <tfoot id="d_tfoot"></tfoot>
+          </table>
+        </div>
+
+        <div id="d_checkBanner" class="check-banner"></div>
+
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn" data-toggle-steps="d_steps">📝 Show Calculation Steps</button>
+          <span style="font-size:11.5px;color:var(--text-muted);">Tip: Enter negative BS/IS/FS values (e.g. <code>-3.0</code>) for inverted overhead staff readings (CE321 Slide 21).</span>
+        </div>
+        <div class="steps-panel" id="d_steps"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📐 Auto-Level Line-of-Sight &amp; Elevation Schematic</div>
+          <button type="button" class="btn btn-sm" data-dl-svg="d_chart">⬇ Download SVG</button>
+        </div>
+        <div class="chart-box" id="d_chart"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 2: LONGITUDINAL PROFILE (PROFILE LEVELING)                   -->
+    <!-- =================================================================== -->
+    <section id="tab-long" class="tab-panel">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📈 Module 2: Longitudinal Profile (Profile Leveling)</div>
+          <div class="toolbar">
+            <button type="button" class="btn btn-primary" id="l_loadSample">Load Sample Data</button>
+            <button type="button" class="btn" id="l_addRow">+ Add Row</button>
+            <button type="button" class="btn btn-danger" id="l_clear">Clear Table</button>
+          </div>
+        </div>
+
+        <div class="param-bar">
+          <div class="field">
+            <label for="l_startRL">Starting BM RL (m)</label>
+            <input type="number" id="l_startRL" value="50.000" step="0.05" />
+          </div>
+          <div class="field">
+            <label for="l_formRL">Proposed Formation Start RL (m)</label>
+            <input type="number" id="l_formRL" value="50.250" step="0.05" />
+          </div>
+          <div class="field">
+            <label for="l_grade">Design Grade / Slope (%)</label>
+            <input type="number" id="l_grade" value="0.40" step="0.05" />
+          </div>
+          <div class="field">
+            <label for="l_exag">Vertical Exaggeration (Scale)</label>
+            <select id="l_exag">
+              <option value="1">1× (Natural 1:1)</option>
+              <option value="5">5× (H:V = 1:5)</option>
+              <option value="10" selected>10× (H:V = 1:10 — Standard)</option>
+              <option value="20">20× (H:V = 1:20 — High Relief)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="l_kpis"></div>
+
+        <div class="table-wrap">
+          <table class="fb-table">
+            <thead>
+              <tr>
+                <th>Station</th>
+                <th>Chainage (m)</th>
+                <th>BS (m)</th>
+                <th>IS (m)</th>
+                <th>FS (m)</th>
+                <th>HI (m)</th>
+                <th>Ground RL (m)</th>
+                <th>Formation RL (m)</th>
+                <th>Cut (+) / Fill (−)</th>
+                <th>Remarks</th>
+                <th>×</th>
+              </tr>
+            </thead>
+            <tbody id="l_tbody"></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:10px;">
+          <button type="button" class="btn" data-toggle-steps="l_steps">📝 Show Calculation Steps</button>
+        </div>
+        <div class="steps-panel" id="l_steps"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📊 Longitudinal Profile Graph &amp; Engineering Data Band</div>
+          <button type="button" class="btn btn-sm" data-dl-svg="l_chart">⬇ Download SVG</button>
+        </div>
+        <div class="chart-box" id="l_chart"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 3: CROSS-SECTION PROFILE                                     -->
+    <!-- =================================================================== -->
+    <section id="tab-xs" class="tab-panel">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">🛣️ Module 3: Cross-Section Profile &amp; Cut/Fill Area</div>
+          <div class="toolbar">
+            <button type="button" class="btn btn-primary" id="x_loadSample">Load Sample Data</button>
+            <button type="button" class="btn btn-teal" id="x_sendVol">Send Area to Module 4 Earthwork →</button>
+            <button type="button" class="btn" id="x_addRow">+ Add Offset</button>
+            <button type="button" class="btn btn-danger" id="x_clear">Clear Table</button>
+          </div>
+        </div>
+
+        <div class="param-bar">
+          <div class="field">
+            <label for="x_station">Station / Chainage</label>
+            <input type="text" id="x_station" value="0+040" />
+          </div>
+          <div class="field">
+            <label for="x_mode">Elevation Input Mode</label>
+            <select id="x_mode">
+              <option value="hi" selected>Auto Level Staff Readings (HI − Reading)</option>
+              <option value="rl">Direct Ground RLs (m)</option>
+            </select>
+          </div>
+          <div class="field" id="x_hiWrap">
+            <label for="x_hi">Instrument Height HI (m)</label>
+            <input type="number" id="x_hi" value="51.650" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="x_formRL">Design Formation RL (m)</label>
+            <input type="number" id="x_formRL" value="50.410" step="0.05" />
+          </div>
+          <div class="field">
+            <label for="x_width">Road / Trench Width B (m)</label>
+            <input type="number" id="x_width" value="8" step="0.5" min="0" />
+          </div>
+          <div class="field">
+            <label for="x_cutSlope">Cut Side Slope (1V : zH)</label>
+            <input type="number" id="x_cutSlope" value="1.5" step="0.25" min="0.1" />
+          </div>
+          <div class="field">
+            <label for="x_fillSlope">Fill Side Slope (1V : zH)</label>
+            <input type="number" id="x_fillSlope" value="1.5" step="0.25" min="0.1" />
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="x_kpis"></div>
+
+        <div class="table-wrap">
+          <table class="fb-table">
+            <thead>
+              <tr>
+                <th>Offset from CL (m, −Left / +Right)</th>
+                <th>Point Label</th>
+                <th id="x_readHdr">Staff Reading (m)</th>
+                <th>Ground RL (m)</th>
+                <th>Design RL (m)</th>
+                <th>Cut (+) / Fill (−) (m)</th>
+                <th>×</th>
+              </tr>
+            </thead>
+            <tbody id="x_tbody"></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn" data-toggle-steps="x_steps">📝 Show Calculation Steps</button>
+          <span id="x_sentMsg" class="saved-badge"></span>
+        </div>
+        <div class="steps-panel" id="x_steps"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📐 2D Cross-Section Profile &amp; Design Template Sketch</div>
+          <button type="button" class="btn btn-sm" data-dl-svg="x_chart">⬇ Download SVG</button>
+        </div>
+        <div class="chart-box" id="x_chart"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 4: AREA & VOLUME CALCULATION (EARTHWORK)                     -->
+    <!-- =================================================================== -->
+    <section id="tab-vol" class="tab-panel">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">🚜 Module 4: Earthwork Volume Calculation (Average End Area &amp; Prismoidal)</div>
+          <div class="toolbar">
+            <button type="button" class="btn btn-primary" id="v_loadSample">Load Sample Project</button>
+            <button type="button" class="btn" id="v_addRow">+ Add Station</button>
+            <button type="button" class="btn btn-danger" id="v_clear">Clear Table</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="v_kpis"></div>
+
+        <div class="table-wrap">
+          <table class="fb-table">
+            <thead>
+              <tr>
+                <th>Station</th>
+                <th>Chainage (m)</th>
+                <th>Cut Area (m²)</th>
+                <th>Fill Area (m²)</th>
+                <th>Interval L (m)</th>
+                <th>Cut Vol — AEA (m³)</th>
+                <th>Fill Vol — AEA (m³)</th>
+                <th>Cum. Net Vol (m³)</th>
+                <th>×</th>
+              </tr>
+            </thead>
+            <tbody id="v_tbody"></tbody>
+            <tfoot id="v_tfoot"></tfoot>
+          </table>
+        </div>
+
+        <div style="margin-top:10px;">
+          <button type="button" class="btn" data-toggle-steps="v_steps">📝 Show Calculation Steps</button>
+        </div>
+        <div class="steps-panel" id="v_steps"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📊 Earthwork Cut vs. Fill Volumes &amp; Mass-Haul Diagram</div>
+          <button type="button" class="btn btn-sm" data-dl-svg="v_chart">⬇ Download SVG</button>
+        </div>
+        <div class="chart-box" id="v_chart"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 5: CE321 MASTER FIELD SHEET (STADIA + 5-PT CROSS SECTIONS)   -->
+    <!-- =================================================================== -->
+    <section id="tab-ce321" class="tab-panel">
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📋 Module 5: CE321 Master Field Sheet (Stadia BS/FS &amp; 5-Point Cross-Sections)</div>
+          <div class="toolbar">
+            <button type="button" class="btn btn-teal" id="c_loadSlide42">Load CE321 Slide 41–43 Example</button>
+            <button type="button" class="btn btn-primary" id="c_loadBlank15">Load Blank 15m Field Sheet</button>
+            <button type="button" class="btn" id="c_sendLong">Send CL (Pt 3) → Module 2 Profile</button>
+            <button type="button" class="btn" id="c_addRow">+ Add Row</button>
+          </div>
+        </div>
+
+        <div class="param-bar">
+          <div class="field">
+            <label for="c_startRL">Start TBM RL (m)</label>
+            <input type="number" id="c_startRL" value="10.100" step="0.01" />
+          </div>
+          <div class="field">
+            <label for="c_closeRL">Ending TBM RL (m, optional)</label>
+            <input type="number" id="c_closeRL" value="9.940" step="0.01" placeholder="Known closing BM" />
+          </div>
+          <div class="field">
+            <label for="c_offsets">5-Point Offsets (1, 2, 3[CL], 4, 5 in m)</label>
+            <input type="text" id="c_offsets" value="-10, -5, 0, 5, 10" />
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="c_kpis"></div>
+
+        <div class="table-wrap">
+          <table class="fb-table">
+            <thead>
+              <tr>
+                <th rowspan="2">Point ID</th>
+                <th colspan="3">BS (Stadia / m)</th>
+                <th colspan="5">IS (Cross-Section Readings)</th>
+                <th colspan="3">FS (Stadia / m)</th>
+                <th rowspan="2">HI (m)</th>
+                <th rowspan="2">Dist (m)</th>
+                <th rowspan="2">Control Z</th>
+                <th colspan="5">RL (Reduced Level / m)</th>
+                <th rowspan="2">Remarks</th>
+                <th rowspan="2">×</th>
+              </tr>
+              <tr>
+                <th class="subhdr">TOP</th><th class="subhdr">MID</th><th class="subhdr">BOT</th>
+                <th class="subhdr">1</th><th class="subhdr">2</th><th class="subhdr">3 (CL)</th><th class="subhdr">4</th><th class="subhdr">5</th>
+                <th class="subhdr">TOP</th><th class="subhdr">MID</th><th class="subhdr">BOT</th>
+                <th class="subhdr">1</th><th class="subhdr">2</th><th class="subhdr">3 (CL)</th><th class="subhdr">4</th><th class="subhdr">5</th>
+              </tr>
+            </thead>
+            <tbody id="c_tbody"></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:10px;">
+          <button type="button" class="btn" data-toggle-steps="c_steps">📝 Show Calculation Steps</button>
+        </div>
+        <div class="steps-panel" id="c_steps"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📊 Plotted Multi-Station Cross-Sections (CE321 Slide 43 Layout)</div>
+          <span style="font-size:11.5px;color:var(--text-muted);">Click <strong>Analyze →</strong> on any station to open it with full Cut/Fill design template in Module 3!</span>
+        </div>
+        <div class="xs-grid" id="c_xsGrid"></div>
+      </div>
+    </section>
+  </main>
+
+<script>
+/**
+ * SurveyLab Studio — CE321 Civil Engineering Surveying Calculation Engine
+ * Covers:
+ *   Module 1: Differential Leveling (Rise & Fall + HI/HPC, Inverted Staff, Arithmetic Check & Loop Adjustment)
+ *   Module 2: Longitudinal Profile (Profile Leveling, Formation RL, Cut/Fill Depths)
+ *   Module 3: Cross-Section Profile (HI/Offset RLs, Design Template, Coordinate Method & Trapezoidal Rule Areas)
+ *   Module 4: Area & Volume Calculation (Average End Area, Prismoidal Formula, Mass-Haul Ordinates)
+ *   Module 5: CE321 Master Field Sheet (Stadia TOP/MID/BOT, 5-Point Cross-Sections IS 1–5, Distance Adjustment)
+ */
+(function (global) {
+  'use strict';
+
+  function numOrNull(v) {
+    if (v === '' || v === null || v === undefined) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function fmt(v, d) {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+    const dec = d !== undefined ? d : 3;
+    const n = Number(v);
+    if (Math.abs(n) < 1e-9) return (0).toFixed(dec);
+    return n.toFixed(dec);
+  }
+
+  function fmtSigned(v, d) {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+    const n = Number(v);
+    const dec = d !== undefined ? d : 3;
+    return (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(dec);
+  }
+
+  // =========================================================================
+  // MODULE 1: DIFFERENTIAL LEVELING (RISE & FALL + HI/HPC + LOOP ADJUSTMENT)
+  // =========================================================================
+  function solveDifferentialLeveling(cfg) {
+    const startRL = Number(cfg.startRL);
+    const bmStart = Number.isFinite(startRL) ? startRL : 100.0;
+    const closeRL = numOrNull(cfg.closingRL);
+    const allowMode = cfg.allowMode || '12sqrtK'; // '12sqrtK' | '24sqrtK' | '5sqrtN' | 'custom'
+    const customAllowMm = Math.max(0.1, Number(cfg.customAllowMm) || 10);
+    const rowsIn = Array.isArray(cfg.rows) ? cfg.rows : [];
+
+    const rows = [];
+    let sumBS = 0, sumIS = 0, sumFS = 0, sumRise = 0, sumFall = 0;
+    let prevReading = null;
+    let currentHI = null;
+    let currentRL = bmStart;
+    let setupCount = 0;
+    let totalDistM = 0;
+    let cumDist = 0;
+    let firstRL = bmStart;
+    let lastRL = bmStart;
+    const setups = []; // track instrument setups for schematic drawing
+
+    for (let i = 0; i < rowsIn.length; i++) {
+      const r = rowsIn[i];
+      const bs = numOrNull(r.bs);
+      const isVal = numOrNull(r.is);
+      const fs = numOrNull(r.fs);
+      const dist = Math.max(0, Number(r.dist) || 0);
+      const station = String(r.station || `Stn ${i + 1}`);
+      const remarks = String(r.remarks || '');
+
+      if (i > 0) {
+        cumDist += dist > 0 ? dist : 25; // fallback 25m per leg if distance not entered
+        totalDistM += dist;
+      }
+
+      let rise = null, fall = null;
+      let rl = null;
+      let hiAtRow = null;
+      let stepNote = '';
+
+      if (i === 0) {
+        rl = bmStart;
+        firstRL = bmStart;
+        if (bs !== null) {
+          sumBS += bs;
+          currentHI = rl + bs;
+          hiAtRow = currentHI;
+          prevReading = bs;
+          setupCount++;
+          setups.push({ setupIdx: setupCount, hi: currentHI, startRow: i, endRow: i });
+          stepNote = `HI = RL + BS = ${fmt(rl)} + (${fmt(bs)}) = ${fmt(currentHI)} m`;
+        }
+      } else {
+        // Sighting from previous setup (FS or IS)
+        const sight = fs !== null ? fs : isVal;
+        if (sight !== null && prevReading !== null) {
+          const diff = prevReading - sight;
+          if (diff >= 0) { rise = diff; sumRise += rise; }
+          else { fall = -diff; sumFall += fall; }
+          rl = currentRL + diff;
+          currentRL = rl;
+          lastRL = rl;
+          if (fs !== null) sumFS += fs;
+          if (isVal !== null) sumIS += isVal;
+          stepNote = `Diff = ${fmt(prevReading)} − (${fmt(sight)}) = ${fmtSigned(diff)} → RL = ${fmt(rl)} m`;
+          if (setups.length > 0) setups[setups.length - 1].endRow = i;
+        } else {
+          rl = currentRL;
+        }
+
+        // If this row is a Turning Point (has BS as well)
+        if (bs !== null) {
+          sumBS += bs;
+          currentHI = rl + bs;
+          hiAtRow = currentHI;
+          prevReading = bs;
+          setupCount++;
+          setups.push({ setupIdx: setupCount, hi: currentHI, startRow: i, endRow: i });
+          stepNote += (stepNote ? ' | ' : '') + `New HI = ${fmt(rl)} + (${fmt(bs)}) = ${fmt(currentHI)} m`;
+        } else if (isVal !== null) {
+          prevReading = isVal;
+        }
+      }
+
+      rows.push({
+        idx: i, station, bs, is: isVal, fs, dist, cumDist,
+        rise, fall, hi: hiAtRow, activeHI: currentHI, rl,
+        corr: 0, adjRL: rl, remarks, stepNote,
+        isTP: (i > 0 && bs !== null && fs !== null)
+      });
+    }
+
+    // 3-Way Arithmetic Check
+    const chkBSFS = sumBS - sumFS;
+    const chkRiseFall = sumRise - sumFall;
+    const chkRL = lastRL - firstRL;
+    const arithPass = Math.abs(chkBSFS - chkRiseFall) < 1e-4 && Math.abs(chkRiseFall - chkRL) < 1e-4;
+
+    // Closing Error / Misclosure & Allowable Error
+    let misclosure = null; // Calculated Last RL - Known Closing BM RL
+    let allowableMm = null;
+    let misclosurePass = null;
+    const distKm = (totalDistM > 0 ? totalDistM : Math.max(1, rows.length - 1) * 40) / 1000;
+
+    if (closeRL !== null && rows.length > 1) {
+      misclosure = lastRL - closeRL;
+      if (allowMode === '12sqrtK') allowableMm = 12 * Math.sqrt(distKm);
+      else if (allowMode === '24sqrtK') allowableMm = 24 * Math.sqrt(distKm);
+      else if (allowMode === '5sqrtN') allowableMm = 5 * Math.sqrt(Math.max(1, setupCount));
+      else allowableMm = customAllowMm;
+      misclosurePass = Math.abs(misclosure * 1000) <= allowableMm + 1e-6;
+
+      // Distribute correction proportionally by cumulative distance (or setup count)
+      const denom = rows[rows.length - 1].cumDist || 1;
+      for (let i = 0; i < rows.length; i++) {
+        const frac = rows[i].cumDist / denom;
+        rows[i].corr = -misclosure * frac;
+        rows[i].adjRL = rows[i].rl + rows[i].corr;
+      }
+    }
+
+    // Step-by-step calculation formulas
+    const steps = [
+      {
+        title: 'Step 1 — Rise / Fall & Height of Instrument (HI / HPC)',
+        formulas: [
+          'Rise (+) or Fall (−) = Previous Reading − Current Reading  (works for inverted negative staff readings too!)',
+          'Height of Instrument: HI = RL + BS  |  Reduced Level: RL = Previous RL + Rise − Fall  (= HI − IS or HI − FS)',
+          ...rows.slice(0, 6).filter(r => r.stepNote).map(r => `${r.station}: ${r.stepNote}`)
+        ]
+      },
+      {
+        title: 'Step 2 — Mandatory Three-Way Arithmetic Check',
+        formulas: [
+          `ΣBS − ΣFS = ${fmt(sumBS)} − ${fmt(sumFS)} = ${fmtSigned(chkBSFS)} m`,
+          `ΣRise − ΣFall = ${fmt(sumRise)} − ${fmt(sumFall)} = ${fmtSigned(chkRiseFall)} m`,
+          `Last RL − First RL = ${fmt(lastRL)} − ${fmt(firstRL)} = ${fmtSigned(chkRL)} m  →  ${arithPass ? 'ARITHMETIC CHECK PASSED ✓' : 'CHECK MISMATCH ✗'}`
+        ]
+      }
+    ];
+
+    if (misclosure !== null) {
+      steps.push({
+        title: 'Step 3 — Closing Error (Misclosure), Allowable Limit & RL Adjustment',
+        formulas: [
+          `Misclosure e = Computed Last RL − Known Closing BM = ${fmt(lastRL)} − ${fmt(closeRL)} = ${fmtSigned(misclosure)} m (${fmtSigned(misclosure * 1000, 1)} mm)`,
+          `Allowable Error (${allowMode}, K = ${fmt(distKm, 3)} km, n = ${setupCount} setups): e_allow = ±${fmt(allowableMm, 2)} mm → ${misclosurePass ? 'WITHIN TOLERANCE (ACCEPT ✓)' : 'EXCEEDS TOLERANCE (RE-LEVEL ⚠)'}`,
+          `Proportional Correction at station i: C_i = −e × (D_i / D_total)  →  Adjusted RL_i = RL_i + C_i`
+        ]
+      });
+    }
+
+    return {
+      bmStart, closeRL, rows, setups, sumBS, sumIS, sumFS, sumRise, sumFall,
+      firstRL, lastRL, chkBSFS, chkRiseFall, chkRL, arithPass,
+      misclosure, allowableMm, misclosurePass, setupCount, distKm, steps
+    };
+  }
+
+  // =========================================================================
+  // MODULE 2: LONGITUDINAL PROFILE (PROFILE LEVELING + CUT & FILL)
+  // =========================================================================
+  function solveLongitudinalProfile(cfg) {
+    const startRL = Number.isFinite(Number(cfg.startRL)) ? Number(cfg.startRL) : 50.0;
+    const formStartRL = Number.isFinite(Number(cfg.formStartRL)) ? Number(cfg.formStartRL) : 50.5;
+    const gradePct = Number(cfg.gradePct) || 0; // % slope (e.g. +1.5% rises 1.5m per 100m)
+    const rowsIn = Array.isArray(cfg.rows) ? cfg.rows : [];
+
+    let currentHI = null;
+    let currentRL = startRL;
+    let sumBS = 0, sumFS = 0;
+    const rows = [];
+    const profilePoints = [];
+
+    // Find first chainage reference
+    let ch0 = null;
+    for (const r of rowsIn) {
+      const ch = numOrNull(r.chainage);
+      if (ch !== null) { ch0 = ch; break; }
+    }
+    if (ch0 === null) ch0 = 0;
+
+    for (let i = 0; i < rowsIn.length; i++) {
+      const r = rowsIn[i];
+      const ch = numOrNull(r.chainage);
+      const bs = numOrNull(r.bs);
+      const isVal = numOrNull(r.is);
+      const fs = numOrNull(r.fs);
+      const station = String(r.station || (ch !== null ? formatChainage(ch) : `Pt ${i + 1}`));
+      const remarks = String(r.remarks || '');
+
+      let rl = null, hiHere = null;
+      if (i === 0 && bs !== null && isVal === null && fs === null) {
+        rl = startRL;
+        currentRL = rl;
+        currentHI = rl + bs;
+        hiHere = currentHI;
+        sumBS += bs;
+      } else {
+        const sight = fs !== null ? fs : isVal;
+        if (sight !== null && currentHI !== null) {
+          rl = currentHI - sight;
+          currentRL = rl;
+          if (fs !== null) sumFS += fs;
+        } else if (i === 0) {
+          rl = startRL;
+        } else {
+          rl = currentRL;
+        }
+        if (bs !== null) {
+          sumBS += bs;
+          currentHI = rl + bs;
+          hiHere = currentHI;
+        }
+      }
+
+      let formRL = null, cut = 0, fill = 0, diff = null;
+      const isTP = /tp|tbm|bm/i.test(remarks) && ch === null;
+      if (ch !== null && !isTP && rl !== null) {
+        formRL = formStartRL + (gradePct / 100) * (ch - ch0);
+        diff = rl - formRL; // >0 ground above formation => CUT; <0 ground below formation => FILL
+        if (diff > 0) cut = diff;
+        else fill = -diff;
+        profilePoints.push({ station, chainage: ch, groundRL: rl, formRL, cut, fill, diff });
+      }
+
+      rows.push({ idx: i, station, chainage: ch, bs, is: isVal, fs, hi: hiHere, rl, formRL, cut, fill, diff, remarks });
+    }
+
+    profilePoints.sort((a, b) => a.chainage - b.chainage);
+
+    let maxCut = 0, maxFill = 0, cutArea2D = 0, fillArea2D = 0;
+    for (let i = 0; i < profilePoints.length; i++) {
+      if (profilePoints[i].cut > maxCut) maxCut = profilePoints[i].cut;
+      if (profilePoints[i].fill > maxFill) maxFill = profilePoints[i].fill;
+      if (i > 0) {
+        const p1 = profilePoints[i - 1], p2 = profilePoints[i];
+        const dx = p2.chainage - p1.chainage;
+        if (p1.diff * p2.diff >= 0) {
+          cutArea2D += 0.5 * (p1.cut + p2.cut) * dx;
+          fillArea2D += 0.5 * (p1.fill + p2.fill) * dx;
+        } else {
+          // Exact grade intersection point where Ground crosses Formation!
+          const t = Math.abs(p1.diff) / (Math.abs(p1.diff) + Math.abs(p2.diff));
+          const dx1 = dx * t, dx2 = dx * (1 - t);
+          if (p1.diff > 0) { cutArea2D += 0.5 * p1.cut * dx1; fillArea2D += 0.5 * p2.fill * dx2; }
+          else { fillArea2D += 0.5 * p1.fill * dx1; cutArea2D += 0.5 * p2.cut * dx2; }
+        }
+      }
+    }
+
+    const totalLen = profilePoints.length > 1
+      ? profilePoints[profilePoints.length - 1].chainage - profilePoints[0].chainage
+      : 0;
+
+    const steps = [
+      {
+        title: 'Step 1 — Height of Instrument (HI) & Existing Ground RLs',
+        formulas: [
+          `HI = RL_BM + BS  |  Ground RL = HI − IS (or HI − FS at Turning Points)`,
+          `Check: ΣBS = ${fmt(sumBS)} m, ΣFS = ${fmt(sumFS)} m, Stations plotted = ${profilePoints.length} over ${fmt(totalLen, 1)} m`
+        ]
+      },
+      {
+        title: 'Step 2 — Proposed Formation Level & Cut / Fill Depths',
+        formulas: [
+          `Formation RL(x) = RL_form,0 + (Grade % / 100) × (x − x₀) = ${fmt(formStartRL)} + (${fmt(gradePct / 100, 4)}) × (x − ${fmt(ch0, 1)})`,
+          `If Ground RL > Formation RL → Depth of CUT = Ground RL − Formation RL (Max Cut = ${fmt(maxCut)} m)`,
+          `If Ground RL < Formation RL → Height of FILL = Formation RL − Ground RL (Max Fill = ${fmt(maxFill)} m)`
+        ]
+      }
+    ];
+
+    return { startRL, formStartRL, gradePct, ch0, rows, profilePoints, maxCut, maxFill, cutArea2D, fillArea2D, totalLen, steps };
+  }
+
+  function formatChainage(ch) {
+    const n = Math.max(0, Number(ch) || 0);
+    const km = Math.floor(n / 1000);
+    const rem = Math.round(n - km * 1000);
+    return `${km}+${String(rem).padStart(3, '0')}`;
+  }
+
+  // =========================================================================
+  // MODULE 3: CROSS-SECTION PROFILE (COORDINATE METHOD + TRAPEZOIDAL RULE)
+  // =========================================================================
+  function solveCrossSection(cfg) {
+    const station = String(cfg.station || '0+100');
+    const inputMode = cfg.inputMode || 'hi'; // 'hi' | 'rl'
+    const hiVal = Number.isFinite(Number(cfg.hi)) ? Number(cfg.hi) : 102.500;
+    const formRL = Number.isFinite(Number(cfg.formRL)) ? Number(cfg.formRL) : 101.000;
+    const roadWidth = Math.max(0, Number(cfg.roadWidth) || 8); // full formation width B (m)
+    const cutSlope = Math.max(0.1, Number(cfg.cutSlope) || 1.5); // 1V : zH
+    const fillSlope = Math.max(0.1, Number(cfg.fillSlope) || 1.5);
+    const useTemplate = cfg.useTemplate !== false;
+    const ptsIn = Array.isArray(cfg.points) ? cfg.points : [];
+
+    // 1. Compute ground RL at every offset and sort left -> right
+    const points = ptsIn
+      .map(p => {
+        const offset = Number(p.offset);
+        const reading = numOrNull(p.reading);
+        const rl = inputMode === 'hi' ? (reading !== null ? hiVal - reading : null) : reading;
+        return { offset, reading, rl, label: String(p.label || (offset === 0 ? 'CL' : (offset < 0 ? `L${Math.abs(offset)}` : `R${offset}`))) };
+      })
+      .filter(p => Number.isFinite(p.offset) && p.rl !== null)
+      .sort((a, b) => a.offset - b.offset);
+
+    if (points.length < 2) {
+      return { station, hiVal, formRL, roadWidth, cutSlope, fillSlope, useTemplate, points, cutAreaCoord: 0, fillAreaCoord: 0, cutAreaTrap: 0, fillAreaTrap: 0, templatePts: [], steps: [] };
+    }
+
+    // Helper: evaluate Design Formation Elevation at any offset x (flat roadbed [-B/2, B/2] + optional side slopes)
+    const halfB = roadWidth / 2;
+    function interpGround(x) {
+      if (x <= points[0].offset) return points[0].rl;
+      if (x >= points[points.length - 1].offset) return points[points.length - 1].rl;
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i], b = points[i + 1];
+        if (x >= a.offset && x <= b.offset) {
+          const t = (x - a.offset) / Math.max(1e-9, b.offset - a.offset);
+          return a.rl + t * (b.rl - a.rl);
+        }
+      }
+      return points[0].rl;
+    }
+
+    function designElevAt(x) {
+      if (!useTemplate) return formRL;
+      if (Math.abs(x) <= halfB) return formRL;
+      const distOut = Math.abs(x) - halfB;
+      const gAtEdge = interpGround(x < 0 ? -halfB : halfB);
+      // If ground is above formation at road edge -> CUT side slope goes UP (1V : cutSlope H); else FILL goes DOWN
+      if (gAtEdge >= formRL) return formRL + distOut / cutSlope;
+      return formRL - distOut / fillSlope;
+    }
+
+    // Build unified X-breakpoints (all ground offsets + road edges ±B/2 + catch/crossing points)
+    const xSet = new Set(points.map(p => p.offset));
+    if (useTemplate && halfB > 0) {
+      const minX = points[0].offset, maxX = points[points.length - 1].offset;
+      if (-halfB > minX && -halfB < maxX) xSet.add(-halfB);
+      if (halfB > minX && halfB < maxX) xSet.add(halfB);
+    }
+    const baseXs = Array.from(xSet).sort((a, b) => a - b);
+
+    // Sub-divide at exact Ground == Design intersections for clean Cut & Fill polygons and exact areas!
+    const segs = [];
+    for (let i = 0; i < baseXs.length - 1; i++) {
+      const x1 = baseXs[i], x2 = baseXs[i + 1];
+      const g1 = interpGround(x1), g2 = interpGround(x2);
+      const d1 = designElevAt(x1), d2 = designElevAt(x2);
+      const h1 = g1 - d1, h2 = g2 - d2;
+      if (h1 * h2 < -1e-9) {
+        const t = Math.abs(h1) / (Math.abs(h1) + Math.abs(h2));
+        const xm = x1 + t * (x2 - x1);
+        const gm = g1 + t * (g2 - g1);
+        segs.push({ x1, x2: xm, g1, g2: gm, d1, d2: gm, h1, h2: 0 });
+        segs.push({ x1: xm, x2, g1: gm, g2, d1: gm, d2, h1: 0, h2 });
+      } else {
+        segs.push({ x1, x2, g1, g2, d1, d2, h1, h2 });
+      }
+    }
+
+    // 2. Trapezoidal Rule & Shoelace Coordinate Method for each Cut/Fill polygon!
+    let cutAreaTrap = 0, fillAreaTrap = 0;
+    let cutAreaCoord = 0, fillAreaCoord = 0;
+    const cutPolys = [], fillPolys = [];
+
+    function shoelaceArea(poly) {
+      let s = 0;
+      for (let i = 0; i < poly.length; i++) {
+        const p1 = poly[i], p2 = poly[(i + 1) % poly.length];
+        s += p1.x * p2.y - p2.x * p1.y;
+      }
+      return Math.abs(s) / 2;
+    }
+
+    for (const sg of segs) {
+      const dx = sg.x2 - sg.x1;
+      const avgH = (sg.h1 + sg.h2) / 2;
+      const poly = [
+        { x: sg.x1, y: sg.g1 },
+        { x: sg.x2, y: sg.g2 },
+        { x: sg.x2, y: sg.d2 },
+        { x: sg.x1, y: sg.d1 }
+      ];
+      const aCoord = shoelaceArea(poly);
+      if (avgH > 1e-6) {
+        cutAreaTrap += avgH * dx;
+        cutAreaCoord += aCoord;
+        cutPolys.push(poly);
+      } else if (avgH < -1e-6) {
+        fillAreaTrap += (-avgH) * dx;
+        fillAreaCoord += aCoord;
+        fillPolys.push(poly);
+      }
+    }
+
+    // Build clean design template polyline across the active cross-section
+    const templatePts = baseXs.map(x => ({ x, y: designElevAt(x) }));
+
+    // Annotate each input point with design RL & cut/fill depth
+    for (const p of points) {
+      p.designRL = designElevAt(p.offset);
+      p.diff = p.rl - p.designRL;
+      p.cut = p.diff > 0 ? p.diff : 0;
+      p.fill = p.diff < 0 ? -p.diff : 0;
+    }
+
+    const clPt = points.find(p => Math.abs(p.offset) < 1e-4) || { rl: interpGround(0) };
+
+    const steps = [
+      {
+        title: 'Step 1 — Ground Reduced Levels at Each Offset',
+        formulas: [
+          inputMode === 'hi'
+            ? `Ground RL(x) = HI − Staff Reading = ${fmt(hiVal)} − Reading`
+            : `Direct Ground RLs entered at ${points.length} offsets (Centerline RL = ${fmt(clPt.rl)} m)`,
+          ...points.slice(0, 5).map(p => `Offset ${p.offset >= 0 ? '+' : ''}${p.offset} m (${p.label}): RL = ${fmt(p.rl)} m | Design = ${fmt(p.designRL)} m → ${p.diff >= 0 ? 'Cut ' + fmt(p.cut) : 'Fill ' + fmt(p.fill)} m`)
+        ]
+      },
+      {
+        title: 'Step 2 — Cross-Sectional Areas (Coordinate Method & Trapezoidal Rule)',
+        formulas: [
+          `Coordinate (Shoelace) Method: A = ½ | Σ(x_i y_{i+1} − x_{i+1} y_i) | → Cut = ${fmt(cutAreaCoord, 3)} m², Fill = ${fmt(fillAreaCoord, 3)} m²`,
+          `Trapezoidal Rule: A = Σ [ ½ (h_i + h_{i+1}) · Δx ] → Cut = ${fmt(cutAreaTrap, 3)} m², Fill = ${fmt(fillAreaTrap, 3)} m²`,
+          `Net Cross-Sectional Area (Cut − Fill) = ${fmtSigned(cutAreaCoord - fillAreaCoord, 3)} m²`
+        ]
+      }
+    ];
+
+    return {
+      station, inputMode, hiVal, formRL, roadWidth, cutSlope, fillSlope, useTemplate,
+      points, templatePts, cutPolys, fillPolys, clRL: clPt.rl,
+      cutAreaCoord, fillAreaCoord, cutAreaTrap, fillAreaTrap, steps
+    };
+  }
+
+  // =========================================================================
+  // MODULE 4: EARTHWORK VOLUME (AVERAGE END AREA + PRISMOIDAL + MASS-HAUL)
+  // =========================================================================
+  function solveEarthworkVolume(cfg) {
+    const rowsIn = (Array.isArray(cfg.rows) ? cfg.rows : [])
+      .map(r => ({
+        station: String(r.station || formatChainage(r.chainage)),
+        chainage: Number(r.chainage),
+        cutArea: Math.max(0, Number(r.cutArea) || 0),
+        fillArea: Math.max(0, Number(r.fillArea) || 0)
+      }))
+      .filter(r => Number.isFinite(r.chainage))
+      .sort((a, b) => a.chainage - b.chainage);
+
+    const intervals = [];
+    let totalCutAEA = 0, totalFillAEA = 0;
+    let cumNet = 0;
+    const massHaul = rowsIn.length > 0 ? [{ chainage: rowsIn[0].chainage, station: rowsIn[0].station, cumNet: 0 }] : [];
+
+    for (let i = 1; i < rowsIn.length; i++) {
+      const a = rowsIn[i - 1], b = rowsIn[i];
+      const L = Math.max(0, b.chainage - a.chainage);
+      const vCut = 0.5 * (a.cutArea + b.cutArea) * L;
+      const vFill = 0.5 * (a.fillArea + b.fillArea) * L;
+      totalCutAEA += vCut;
+      totalFillAEA += vFill;
+      cumNet += (vCut - vFill);
+      intervals.push({
+        from: a.station, to: b.station, ch1: a.chainage, ch2: b.chainage, L,
+        aCut1: a.cutArea, aCut2: b.cutArea, aFill1: a.fillArea, aFill2: b.fillArea,
+        vCut, vFill, vNet: vCut - vFill, cumNet
+      });
+      massHaul.push({ chainage: b.chainage, station: b.station, cumNet });
+    }
+
+    // Prismoidal Formula (applies over pairs of equal-length intervals: L/3 * (A1 + 4*Am + A2))
+    let prismCut = 0, prismFill = 0, prismCoveredPairs = 0;
+    const prismSteps = [];
+    let i = 0;
+    while (i + 2 < rowsIn.length) {
+      const p0 = rowsIn[i], p1 = rowsIn[i + 1], p2 = rowsIn[i + 2];
+      const d1 = p1.chainage - p0.chainage;
+      const d2 = p2.chainage - p1.chainage;
+      if (Math.abs(d1 - d2) < 1e-3 && d1 > 0) {
+        const vpCut = (d1 / 3) * (p0.cutArea + 4 * p1.cutArea + p2.cutArea);
+        const vpFill = (d1 / 3) * (p0.fillArea + 4 * p1.fillArea + p2.fillArea);
+        prismCut += vpCut;
+        prismFill += vpFill;
+        prismCoveredPairs++;
+        prismSteps.push(`${p0.station}→${p2.station} (ΔL=${fmt(d1, 1)} m): V_cut = (${fmt(d1, 1)}/3)[${fmt(p0.cutArea, 2)} + 4(${fmt(p1.cutArea, 2)}) + ${fmt(p2.cutArea, 2)}] = ${fmt(vpCut, 2)} m³ | V_fill = ${fmt(vpFill, 2)} m³`);
+        i += 2;
+      } else {
+        // Fallback average end area on unequal step
+        prismCut += 0.5 * (p0.cutArea + p1.cutArea) * d1;
+        prismFill += 0.5 * (p0.fillArea + p1.fillArea) * d1;
+        i += 1;
+      }
+    }
+    // If an odd last interval remains, add Average End Area for that final segment
+    if (i === rowsIn.length - 2 && rowsIn.length >= 2) {
+      const p0 = rowsIn[i], p1 = rowsIn[i + 1], d1 = p1.chainage - p0.chainage;
+      prismCut += 0.5 * (p0.cutArea + p1.cutArea) * d1;
+      prismFill += 0.5 * (p0.fillArea + p1.fillArea) * d1;
+    }
+    const prismApplicable = prismCoveredPairs > 0;
+
+    const totalEarthwork = totalCutAEA + totalFillAEA;
+    const netVolume = totalCutAEA - totalFillAEA;
+
+    const steps = [
+      {
+        title: 'Step 1 — Average End Area Method: V = ½ (A₁ + A₂) · L',
+        formulas: [
+          ...intervals.slice(0, 6).map(iv => `${iv.from} → ${iv.to} (L = ${fmt(iv.L, 1)} m): V_cut = ½(${fmt(iv.aCut1, 2)}+${fmt(iv.aCut2, 2)})×${fmt(iv.L, 1)} = ${fmt(iv.vCut, 2)} m³ | V_fill = ${fmt(iv.vFill, 2)} m³`),
+          `Total Cut (AEA) = ${fmt(totalCutAEA, 2)} m³ | Total Fill (AEA) = ${fmt(totalFillAEA, 2)} m³`
+        ]
+      },
+      {
+        title: 'Step 2 — Prismoidal Formula: V_p = (L / 3)(A₁ + 4A_m + A₂)',
+        formulas: prismApplicable
+          ? [...prismSteps.slice(0, 5), `Prismoidal Total Cut = ${fmt(prismCut, 2)} m³ | Prismoidal Total Fill = ${fmt(prismFill, 2)} m³`]
+          : ['Add at least 3 stations with equal chainage spacing ΔL to apply the 3-station Prismoidal Formula.']
+      },
+      {
+        title: 'Step 3 — Earthwork Balance (Total & Net Volume)',
+        formulas: [
+          `Total Earthwork Moved = V_cut + V_fill = ${fmt(totalEarthwork, 2)} m³`,
+          `Net Volume = V_cut − V_fill = ${fmtSigned(netVolume, 2)} m³ (${netVolume >= 0 ? 'Surplus Cut / Waste' : 'Net Deficit / Borrow Required'})`
+        ]
+      }
+    ];
+
+    return {
+      rows: rowsIn, intervals, massHaul,
+      totalCutAEA, totalFillAEA, totalEarthwork, netVolume,
+      prismApplicable, prismCut, prismFill, steps
+    };
+  }
+
+  // =========================================================================
+  // MODULE 5: CE321 MASTER FIELD SHEET (STADIA BS/FS + 5-POINT CROSS-SECTIONS)
+  // Matches exact CE321 Lecture Slides 41–43 & Blank Field Practice Table!
+  // =========================================================================
+  function solveCe321Sheet(cfg) {
+    const startRL = Number.isFinite(Number(cfg.startRL)) ? Number(cfg.startRL) : 10.100;
+    const closeRL = numOrNull(cfg.closingRL);
+    const offsets = Array.isArray(cfg.offsets) && cfg.offsets.length === 5
+      ? cfg.offsets.map(Number)
+      : [-10, -5, 0, 5, 10];
+    const rowsIn = Array.isArray(cfg.rows) ? cfg.rows : [];
+
+    // Pass 1: Compute unadjusted HI & Z at control points (TBM/TP) and stadia distances
+    let curHI = null;
+    let curZ = startRL;
+    let lastControlZ = startRL;
+    let lastControlIdx = 0;
+    let sumBS = 0, sumFS = 0;
+
+    const rows = rowsIn.map((r, idx) => {
+      const bsTop = numOrNull(r.bsTop), bsBot = numOrNull(r.bsBot);
+      const bsMid = numOrNull(r.bsMid) !== null ? numOrNull(r.bsMid) : (bsTop !== null && bsBot !== null ? (bsTop + bsBot) / 2 : null);
+      const fsTop = numOrNull(r.fsTop), fsBot = numOrNull(r.fsBot);
+      const fsMid = numOrNull(r.fsMid) !== null ? numOrNull(r.fsMid) : (fsTop !== null && fsBot !== null ? (fsTop + fsBot) / 2 : null);
+      const isArr = [numOrNull(r.is1), numOrNull(r.is2), numOrNull(r.is3), numOrNull(r.is4), numOrNull(r.is5)];
+      const stadiaDistBS = (bsTop !== null && bsBot !== null) ? Math.abs(bsTop - bsBot) * 100 : 0;
+      const stadiaDistFS = (fsTop !== null && fsBot !== null) ? Math.abs(fsTop - fsBot) * 100 : 0;
+      const distIn = numOrNull(r.dist);
+      const dist = distIn !== null ? distIn : (stadiaDistBS + stadiaDistFS > 0 ? stadiaDistBS + stadiaDistFS : null);
+      return {
+        idx, pointId: String(r.pointId || `Pt ${idx + 1}`),
+        bsTop, bsMid, bsBot, fsTop, fsMid, fsBot,
+        isArr, dist, remarks: String(r.remarks || ''),
+        unadjZ: null, adjZ: null, hiUnadj: null, hiAdj: null,
+        rlArr: [null, null, null, null, null],
+        isControl: false, chainage: parseChainageStr(r.pointId)
+      };
+    });
+
+    // Identify control rows (first row + any row with FS or BS)
+    let cumD = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (i === 0) {
+        r.isControl = true;
+        r.unadjZ = startRL;
+        curZ = startRL;
+        if (r.bsMid !== null) {
+          sumBS += r.bsMid;
+          curHI = curZ + r.bsMid;
+          r.hiUnadj = curHI;
+        }
+        r.cumD = 0;
+      } else {
+        if (r.fsMid !== null && curHI !== null) {
+          r.isControl = true;
+          sumFS += r.fsMid;
+          r.unadjZ = curHI - r.fsMid;
+          curZ = r.unadjZ;
+          lastControlZ = curZ;
+          lastControlIdx = i;
+          if (r.dist !== null) cumD = r.dist > cumD ? r.dist : (cumD + r.dist);
+          else cumD += 100;
+          r.cumD = cumD;
+          if (r.bsMid !== null) {
+            sumBS += r.bsMid;
+            curHI = curZ + r.bsMid;
+            r.hiUnadj = curHI;
+          }
+        } else if (r.bsMid !== null) {
+          r.isControl = true;
+          sumBS += r.bsMid;
+          r.unadjZ = curZ;
+          curHI = curZ + r.bsMid;
+          r.hiUnadj = curHI;
+          r.cumD = cumD;
+        }
+      }
+    }
+
+    // Pass 2: Misclosure adjustment proportional to cumulative distance (matches Slide 41 -> Slide 42!)
+    let misclosure = null;
+    if (closeRL !== null && lastControlIdx > 0) {
+      misclosure = lastControlZ - closeRL;
+      const totalControlD = rows[lastControlIdx].cumD || 1;
+      for (const r of rows) {
+        if (r.isControl && r.unadjZ !== null) {
+          const frac = (r.cumD || 0) / totalControlD;
+          r.adjZ = r.unadjZ - misclosure * frac;
+          if (r.bsMid !== null) r.hiAdj = r.adjZ + r.bsMid;
+        }
+      }
+    } else {
+      for (const r of rows) {
+        if (r.isControl) { r.adjZ = r.unadjZ; r.hiAdj = r.hiUnadj; }
+      }
+    }
+
+    // Pass 3: Compute all 5 Cross-Section RLs (RL_k = Active Adjusted HI - IS_k)
+    let activeHI = null;
+    const crossSections = [];
+    const centerlineProfile = [];
+    for (const r of rows) {
+      if (r.hiAdj !== null) activeHI = r.hiAdj;
+      const hasIS = r.isArr.some(v => v !== null);
+      if (hasIS && activeHI !== null) {
+        r.rlArr = r.isArr.map(v => v !== null ? activeHI - v : null);
+        crossSections.push({
+          pointId: r.pointId,
+          chainage: r.chainage,
+          hi: activeHI,
+          offsets,
+          isArr: r.isArr,
+          rlArr: r.rlArr
+        });
+        if (r.rlArr[2] !== null && r.chainage !== null) {
+          centerlineProfile.push({ station: r.pointId, chainage: r.chainage, rl: r.rlArr[2] });
+        }
+      }
+    }
+
+    const steps = [
+      {
+        title: 'Step 1 — Control Point HI & Z (Height of Instrument Method)',
+        formulas: [
+          `Start TBM: HI = Z + BS = ${fmt(startRL)} + ${fmt(rows[0]?.bsMid)} = ${fmt(rows[0]?.hiUnadj)} m`,
+          `At Turning Points / Ending TBM: Z = Previous HI − FS | New HI = Z + BS`,
+          ...(misclosure !== null
+            ? [`Misclosure = ${fmt(lastControlZ)} − ${fmt(closeRL)} = ${fmtSigned(misclosure)} m (${fmtSigned(misclosure * 1000, 1)} mm) → Distributed proportionally by distance D!`]
+            : ['No Closing BM entered — using unadjusted HI values directly.'])
+        ]
+      },
+      {
+        title: 'Step 2 — 5-Point Cross-Section Elevations (RL₁ to RL₅)',
+        formulas: [
+          `For each station row: RL_k = Adjusted HI − IS_k  (k = 1, 2, 3 [CL], 4, 5)`,
+          `Computed ${crossSections.length} complete 5-point cross-sections (${crossSections.length * 5} ground elevations).`
+        ]
+      }
+    ];
+
+    return { startRL, closeRL, offsets, rows, misclosure, lastControlZ, sumBS, sumFS, crossSections, centerlineProfile, steps };
+  }
+
+  function parseChainageStr(str) {
+    const s = String(str || '').trim();
+    const m = /^(\d+)\+(\d+(?:\.\d+)?)$/.exec(s);
+    if (m) return Number(m[1]) * 1000 + Number(m[2]);
+    const n = Number(s);
+    return Number.isFinite(n) && s !== '' ? n : null;
+  }
+
+  // =========================================================================
+  // BUILT-IN SAMPLE DATASETS (Matches CE321 Slides + Prompt Tests!)
+  // =========================================================================
+  const SAMPLES = {
+    diffLoop: {
+      startRL: 100.000,
+      closingRL: 100.000,
+      allowMode: '12sqrtK',
+      rows: [
+        { station: 'BM 1', bs: 1.425, is: '', fs: '', dist: 0, remarks: 'Start Benchmark (RL 100.000)' },
+        { station: 'A', bs: '', is: 1.860, fs: '', dist: 35, remarks: 'Ground Pt A' },
+        { station: 'TP 1', bs: 2.115, is: '', fs: 0.945, dist: 45, remarks: 'Turning Point 1' },
+        { station: 'B', bs: '', is: 1.620, fs: '', dist: 40, remarks: 'Ground Pt B' },
+        { station: 'TP 2', bs: 0.890, is: '', fs: 2.340, dist: 50, remarks: 'Turning Point 2' },
+        { station: 'BM 1', bs: '', is: '', fs: 1.150, dist: 50, remarks: 'Close on BM 1' }
+      ]
+    },
+    diffInverted: {
+      startRL: 60.000,
+      closingRL: 59.600,
+      allowMode: 'custom',
+      customAllowMm: 100,
+      rows: [
+        { station: 'A (TBM)', bs: 2.000, is: '', fs: '', dist: 0, remarks: 'CE321 Slide 21 Start TBM' },
+        { station: 'B', bs: '', is: -3.000, fs: '', dist: 20, remarks: 'Inverted Staff (Overhead)' },
+        { station: 'C', bs: '', is: -1.000, fs: '', dist: 20, remarks: 'Inverted Staff (Overhead)' },
+        { station: 'D', bs: '', is: -3.000, fs: '', dist: 20, remarks: 'Inverted Staff (Overhead)' },
+        { station: 'E', bs: '', is: '', fs: 2.500, dist: 20, remarks: 'Closing BM (Known 59.600)' }
+      ]
+    },
+    longProfile: {
+      startRL: 50.000,
+      formStartRL: 50.250,
+      gradePct: 0.40,
+      rows: [
+        { station: 'BM 1', chainage: '', bs: 1.650, is: '', fs: '', remarks: 'Start BM' },
+        { station: '0+000', chainage: 0, bs: '', is: 1.320, fs: '', remarks: 'CL Start' },
+        { station: '0+020', chainage: 20, bs: '', is: 1.040, fs: '', remarks: 'CL' },
+        { station: '0+040', chainage: 40, bs: '', is: 0.880, fs: '', remarks: 'High ground (Cut)' },
+        { station: '0+060', chainage: 60, bs: '', is: 1.480, fs: '', remarks: 'CL' },
+        { station: 'TP 1', chainage: '', bs: 1.920, is: '', fs: 2.150, remarks: 'TP 1' },
+        { station: '0+080', chainage: 80, bs: '', is: 1.960, fs: '', remarks: 'Low valley (Fill)' },
+        { station: '0+100', chainage: 100, bs: '', is: 1.540, fs: '', remarks: 'CL' },
+        { station: '0+120', chainage: 120, bs: '', is: 0.920, fs: '', remarks: 'Rising slope (Cut)' },
+        { station: '0+140', chainage: 140, bs: '', is: '', fs: 0.680, remarks: 'End of Profile' }
+      ]
+    },
+    crossSection: {
+      station: '0+040',
+      inputMode: 'hi',
+      hi: 51.650,
+      formRL: 50.410,
+      roadWidth: 8,
+      cutSlope: 1.5,
+      fillSlope: 1.5,
+      useTemplate: true,
+      points: [
+        { offset: -12, reading: 0.520, label: 'L12' },
+        { offset: -8, reading: 0.780, label: 'L8' },
+        { offset: -4, reading: 0.960, label: 'L4' },
+        { offset: 0, reading: 1.180, label: 'CL' },
+        { offset: 4, reading: 1.540, label: 'R4' },
+        { offset: 8, reading: 1.920, label: 'R8' },
+        { offset: 12, reading: 2.150, label: 'R12' }
+      ]
+    },
+    earthwork: {
+      rows: [
+        { station: '0+000', chainage: 0, cutArea: 14.20, fillArea: 2.10 },
+        { station: '0+020', chainage: 20, cutArea: 22.80, fillArea: 0.50 },
+        { station: '0+040', chainage: 40, cutArea: 18.40, fillArea: 3.40 },
+        { station: '0+060', chainage: 60, cutArea: 6.20, fillArea: 11.80 },
+        { station: '0+080', chainage: 80, cutArea: 1.10, fillArea: 24.60 },
+        { station: '0+100', chainage: 100, cutArea: 4.50, fillArea: 16.20 },
+        { station: '0+120', chainage: 120, cutArea: 12.60, fillArea: 5.40 }
+      ]
+    },
+    ce321Slide42: {
+      startRL: 10.100,
+      closingRL: 9.940,
+      offsets: [-10, -5, 0, 5, 10],
+      rows: [
+        { pointId: 'TBM1', bsMid: 1.512, remarks: 'Starting Datum (10.100)' },
+        { pointId: '0+000', is1: 1.325, is2: 1.455, is3: 1.651, is4: 1.460, is5: 1.344 },
+        { pointId: '0+025', is1: 1.266, is2: 1.554, is3: 1.685, is4: 1.485, is5: 1.455 },
+        { pointId: '0+050', is1: 1.405, is2: 1.388, is3: 1.755, is4: 1.505, is5: 1.255 },
+        { pointId: '0+075', is1: 1.400, is2: 1.350, is3: 1.225, is4: 1.540, is5: 1.555 },
+        { pointId: 'TP1', bsMid: 1.410, fsMid: 1.525, dist: 80, remarks: 'Change Point' },
+        { pointId: '0+100', is1: 1.475, is2: 1.605, is3: 1.801, is4: 1.610, is5: 1.494 },
+        { pointId: '0+125', is1: 1.466, is2: 1.754, is3: 1.885, is4: 1.685, is5: 1.655 },
+        { pointId: '0+150', is1: 1.505, is2: 1.488, is3: 1.855, is4: 1.605, is5: 1.355 },
+        { pointId: '0+175', is1: 1.520, is2: 1.470, is3: 1.345, is4: 1.660, is5: 1.675 },
+        { pointId: 'TBM2', bsMid: 1.540, fsMid: 1.555, dist: 210, remarks: 'Ending Datum (9.940)' },
+        { pointId: '0+200', is1: 1.626, is2: 2.154, is3: 1.285, is4: 1.535, is5: 1.594 },
+        { pointId: '0+225', is1: 1.665, is2: 1.888, is3: 1.255, is4: 1.455, is5: 1.755 },
+        { pointId: '0+250', is1: 1.680, is2: 1.870, is3: 0.745, is4: 1.510, is5: 1.455 }
+      ]
+    },
+    ce321Blank15m: {
+      startRL: 10.000,
+      closingRL: '',
+      offsets: [-10, -5, 0, 5, 10],
+      rows: [
+        { pointId: 'TBM', remarks: 'Start BM' },
+        { pointId: '0+000' }, { pointId: '0+015' }, { pointId: '0+030' },
+        { pointId: '0+045' }, { pointId: '0+060' }, { pointId: '0+075' },
+        { pointId: '0+090' }, { pointId: '0+105' }, { pointId: '0+120' },
+        { pointId: 'TP 1', remarks: 'Turning Point 1' },
+        { pointId: '0+135' }, { pointId: '0+150' }
+      ]
+    }
+  };
+
+  global.SurveyMath = {
+    fmt,
+    fmtSigned,
+    formatChainage,
+    solveDifferentialLeveling,
+    solveLongitudinalProfile,
+    solveCrossSection,
+    solveEarthworkVolume,
+    solveCe321Sheet,
+    SAMPLES
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/**
+ * SurveyLab Studio — Civil Engineering SVG Diagrams & Profiles
+ * Publication-quality light-mode engineering charts (also crisp in print/PDF!).
+ */
+(function (global) {
+  'use strict';
+
+  function fmt(v, d) {
+    if (v === null || v === undefined || !Number.isFinite(Number(v))) return '—';
+    return Number(v).toFixed(d !== undefined ? d : 3);
+  }
+
+  function esc(str) {
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // =========================================================================
+  // 1. MODULE 1 — AUTO-LEVEL DIFFERENTIAL LEVELING SCHEMATIC
+  // =========================================================================
+  function renderDiffLevelingSvg(res) {
+    const rows = res.rows || [];
+    if (rows.length < 2) return '<div class="empty-chart">Add at least 2 stations to render the leveling schematic.</div>';
+
+    const W = 820, H = 340;
+    const padL = 72, padR = 46, padT = 50, padB = 72;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+
+    const ys = [];
+    for (const r of rows) {
+      if (Number.isFinite(r.adjRL)) ys.push(r.adjRL);
+      if (Number.isFinite(r.activeHI)) ys.push(r.activeHI);
+    }
+    let minY = Math.min(...ys), maxY = Math.max(...ys);
+    const spanY = Math.max(maxY - minY, 1);
+    minY -= spanY * 0.16;
+    maxY += spanY * 0.16;
+
+    const toX = idx => padL + (idx / Math.max(1, rows.length - 1)) * plotW;
+    const toY = elev => padT + plotH - ((elev - minY) / (maxY - minY)) * plotH;
+
+    // Horizontal elevation gridlines
+    let gridSvg = '';
+    const nTicks = 5;
+    for (let i = 0; i <= nTicks; i++) {
+      const val = minY + (i / nTicks) * (maxY - minY);
+      const yy = toY(val);
+      gridSvg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      gridSvg += `<text x="${padL - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10.5">${fmt(val, 2)}</text>`;
+    }
+
+    // Ground profile polyline
+    let gPts = '';
+    let gFill = `${toX(0).toFixed(1)},${(padT + plotH).toFixed(1)} `;
+    for (let i = 0; i < rows.length; i++) {
+      const rx = toX(i), ry = toY(rows[i].adjRL);
+      gPts += `${rx.toFixed(1)},${ry.toFixed(1)} `;
+      gFill += `${rx.toFixed(1)},${ry.toFixed(1)} `;
+    }
+    gFill += `${toX(rows.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`;
+
+    // Instrument setups & horizontal Line of Sight (HI)
+    let setupSvg = '';
+    for (const st of res.setups) {
+      const x1 = toX(st.startRow), x2 = toX(st.endRow);
+      const yHI = toY(st.hi);
+      const mx = (x1 + x2) / 2;
+      setupSvg += `<line x1="${x1.toFixed(1)}" y1="${yHI.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${yHI.toFixed(1)}" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="6,4"/>`;
+      // Instrument tripod icon
+      setupSvg += `<g transform="translate(${mx.toFixed(1)},${yHI.toFixed(1)})">
+        <rect x="-11" y="-5" width="22" height="9" rx="2" fill="#0369a1" stroke="#fff" stroke-width="1"/>
+        <line x1="0" y1="4" x2="-9" y2="24" stroke="#334155" stroke-width="1.6"/>
+        <line x1="0" y1="4" x2="9" y2="24" stroke="#334155" stroke-width="1.6"/>
+        <line x1="0" y1="4" x2="0" y2="26" stroke="#334155" stroke-width="1.3"/>
+      </g>`;
+      setupSvg += `<text x="${mx.toFixed(1)}" y="${(yHI - 10).toFixed(1)}" text-anchor="middle" fill="#0369a1" font-size="10.5" font-weight="700">L${st.setupIdx} (HI=${fmt(st.hi, 3)})</text>`;
+    }
+
+    // Vertical staff rods & station markers
+    let rodsSvg = '';
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const rx = toX(i), ry = toY(r.adjRL);
+      // Draw staff line to active HI if applicable
+      const targetHI = r.hi !== null ? r.hi : r.activeHI;
+      if (targetHI !== null) {
+        const yHI = toY(targetHI);
+        const col = r.isTP ? '#d97706' : (r.bs !== null ? '#059669' : (r.fs !== null ? '#ea580c' : '#475569'));
+        rodsSvg += `<line x1="${rx.toFixed(1)}" y1="${ry.toFixed(1)}" x2="${rx.toFixed(1)}" y2="${yHI.toFixed(1)}" stroke="${col}" stroke-width="2.6"/>`;
+      }
+      const isBM = /bm|tbm/i.test(r.station + ' ' + r.remarks);
+      if (isBM) {
+        rodsSvg += `<polygon points="${rx.toFixed(1)},${(ry - 6).toFixed(1)} ${(rx - 6).toFixed(1)},${(ry + 5).toFixed(1)} ${(rx + 6).toFixed(1)},${(ry + 5).toFixed(1)}" fill="#059669" stroke="#fff" stroke-width="1.5"/>`;
+      } else if (r.isTP) {
+        rodsSvg += `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="5.5" fill="#d97706" stroke="#fff" stroke-width="1.5"/>`;
+      } else {
+        rodsSvg += `<circle cx="${rx.toFixed(1)}" cy="${ry.toFixed(1)}" r="4.5" fill="#1e293b" stroke="#fff" stroke-width="1.5"/>`;
+      }
+
+      rodsSvg += `<text x="${rx.toFixed(1)}" y="${(padT + plotH + 18).toFixed(1)}" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">${esc(r.station)}</text>`;
+      rodsSvg += `<text x="${rx.toFixed(1)}" y="${(padT + plotH + 33).toFixed(1)}" text-anchor="middle" fill="#0284c7" font-size="10.2" font-weight="600">${fmt(r.adjRL, 3)} m</text>`;
+    }
+
+    return `<svg viewBox="0 0 ${W} ${H}" class="survey-svg" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
+      <text x="${W / 2}" y="22" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="800">Differential Leveling Schematic — Instrument Setups, Lines of Sight (HI) &amp; Ground Profile</text>
+      <text x="16" y="${padT + plotH / 2}" text-anchor="middle" fill="#475569" font-size="11" font-weight="700" transform="rotate(-90 16 ${padT + plotH / 2})">Elevation (m)</text>
+      ${gridSvg}
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1.5"/>
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#94a3b8" stroke-width="1.5"/>
+      <polygon points="${gFill}" fill="rgba(16,185,129,0.10)"/>
+      <polyline points="${gPts}" fill="none" stroke="#334155" stroke-width="2.4"/>
+      ${setupSvg}
+      ${rodsSvg}
+      <text x="${W / 2}" y="${H - 10}" text-anchor="middle" fill="#64748b" font-size="10.5">▲ Green = Benchmark (BM) · ● Amber = Turning Point (TP) · Dashed Blue = Auto Level Line of Sight (HI)</text>
+    </svg>`;
+  }
+
+  // =========================================================================
+  // 2. MODULE 2 — LONGITUDINAL PROFILE WITH VERTICAL EXAGGERATION & DATA BAND
+  // =========================================================================
+  function renderLongitudinalProfileSvg(res, vertExag) {
+    const pts = res.profilePoints || [];
+    if (pts.length < 2) return '<div class="empty-chart">Enter at least 2 chainage stations to plot the Longitudinal Profile.</div>';
+
+    const exag = Number(vertExag) || 10;
+    const W = 880;
+    const plotH = Math.min(340, Math.max(185, 165 + exag * 8));
+    const padL = 126, padR = 42, padT = 56;
+    const bandGap = 8;
+    const bandH = 104;
+    const H = padT + plotH + bandGap + bandH + 22;
+    const plotW = W - padL - padR;
+
+    const minX = pts[0].chainage, maxX = pts[pts.length - 1].chainage;
+    const spanX = Math.max(maxX - minX, 1);
+
+    const allY = [];
+    for (const p of pts) { allY.push(p.groundRL, p.formRL); }
+    let minY = Math.min(...allY), maxY = Math.max(...allY);
+    const rawSpanY = Math.max(maxY - minY, 0.4);
+    // Higher vertical exaggeration zooms tighter around the elevation band for steeper relief
+    const padFactor = exag >= 20 ? 0.14 : (exag >= 10 ? 0.25 : (exag >= 5 ? 0.45 : 0.9));
+    minY = Math.floor((minY - rawSpanY * padFactor) * 4) / 4;
+    maxY = Math.ceil((maxY + rawSpanY * padFactor) * 4) / 4;
+    const spanY = Math.max(maxY - minY, 0.5);
+
+    const toX = ch => padL + ((ch - minX) / spanX) * plotW;
+    const toY = el => padT + plotH - ((el - minY) / spanY) * plotH;
+
+    // Gridlines
+    let gridSvg = '';
+    const nYTicks = 5;
+    for (let i = 0; i <= nYTicks; i++) {
+      const val = minY + (i / nYTicks) * spanY;
+      const yy = toY(val);
+      gridSvg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      gridSvg += `<text x="${padL - 10}" y="${(i === 0 ? yy - 2 : yy + 4).toFixed(1)}" text-anchor="end" fill="#475569" font-size="10.5">${fmt(val, 2)}</text>`;
+    }
+
+    // Cut & Fill shaded polygons between consecutive chainages (with exact crossing interpolation!)
+    let shadeSvg = '';
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (a.diff * b.diff >= 0) {
+        const isCut = (a.diff + b.diff) >= 0;
+        const fill = isCut ? 'rgba(239,68,68,0.22)' : 'rgba(14,165,233,0.22)';
+        const poly = `${toX(a.chainage).toFixed(1)},${toY(a.groundRL).toFixed(1)} ${toX(b.chainage).toFixed(1)},${toY(b.groundRL).toFixed(1)} ${toX(b.chainage).toFixed(1)},${toY(b.formRL).toFixed(1)} ${toX(a.chainage).toFixed(1)},${toY(a.formRL).toFixed(1)}`;
+        shadeSvg += `<polygon points="${poly}" fill="${fill}"/>`;
+      } else {
+        const t = Math.abs(a.diff) / (Math.abs(a.diff) + Math.abs(b.diff));
+        const xm = a.chainage + t * (b.chainage - a.chainage);
+        const ym = a.groundRL + t * (b.groundRL - a.groundRL);
+        const fill1 = a.diff > 0 ? 'rgba(239,68,68,0.22)' : 'rgba(14,165,233,0.22)';
+        const fill2 = b.diff > 0 ? 'rgba(239,68,68,0.22)' : 'rgba(14,165,233,0.22)';
+        shadeSvg += `<polygon points="${toX(a.chainage).toFixed(1)},${toY(a.groundRL).toFixed(1)} ${toX(xm).toFixed(1)},${toY(ym).toFixed(1)} ${toX(a.chainage).toFixed(1)},${toY(a.formRL).toFixed(1)}" fill="${fill1}"/>`;
+        shadeSvg += `<polygon points="${toX(xm).toFixed(1)},${toY(ym).toFixed(1)} ${toX(b.chainage).toFixed(1)},${toY(b.groundRL).toFixed(1)} ${toX(b.chainage).toFixed(1)},${toY(b.formRL).toFixed(1)}" fill="${fill2}"/>`;
+      }
+    }
+
+    const gLine = pts.map(p => `${toX(p.chainage).toFixed(1)},${toY(p.groundRL).toFixed(1)}`).join(' ');
+    const fLine = pts.map(p => `${toX(p.chainage).toFixed(1)},${toY(p.formRL).toFixed(1)}`).join(' ');
+
+    // Vertical station drop lines + Engineering Data Band directly below chart!
+    const yAxisBot = padT + plotH;
+    const yBand = yAxisBot + bandGap;
+    const rowH = 24;
+    const colStart = padL - 12;
+    let bandSvg = `
+      <rect x="8" y="${yBand}" width="${W - padR - 8}" height="${rowH * 4}" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>
+      <line x1="8" y1="${yBand + rowH}" x2="${W - padR}" y2="${yBand + rowH}" stroke="#cbd5e1" stroke-width="1"/>
+      <line x1="8" y1="${yBand + rowH * 2}" x2="${W - padR}" y2="${yBand + rowH * 2}" stroke="#cbd5e1" stroke-width="1"/>
+      <line x1="8" y1="${yBand + rowH * 3}" x2="${W - padR}" y2="${yBand + rowH * 3}" stroke="#cbd5e1" stroke-width="1"/>
+      <line x1="${colStart}" y1="${yBand}" x2="${colStart}" y2="${yBand + rowH * 4}" stroke="#94a3b8" stroke-width="1.2"/>
+      <text x="14" y="${yBand + 16}" fill="#0f172a" font-size="10.2" font-weight="700">Chainage (m)</text>
+      <text x="14" y="${yBand + rowH + 16}" fill="#1e293b" font-size="10.2" font-weight="700">Ground RL (m)</text>
+      <text x="14" y="${yBand + rowH * 2 + 16}" fill="#dc2626" font-size="10.2" font-weight="700">Formation RL</text>
+      <text x="14" y="${yBand + rowH * 3 + 16}" fill="#0369a1" font-size="10.2" font-weight="700">Cut(+)/Fill(−)</text>
+    `;
+
+    let dropSvg = '';
+    const skipStep = pts.length > 12 ? 2 : 1;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const xx = toX(p.chainage);
+      dropSvg += `<line x1="${xx.toFixed(1)}" y1="${toY(Math.max(p.groundRL, p.formRL)).toFixed(1)}" x2="${xx.toFixed(1)}" y2="${yBand}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3"/>`;
+      dropSvg += `<circle cx="${xx.toFixed(1)}" cy="${toY(p.groundRL).toFixed(1)}" r="3.8" fill="#0f172a" stroke="#fff" stroke-width="1.2"/>`;
+      dropSvg += `<circle cx="${xx.toFixed(1)}" cy="${toY(p.formRL).toFixed(1)}" r="3.2" fill="#dc2626" stroke="#fff" stroke-width="1"/>`;
+      if (i % skipStep === 0 || i === pts.length - 1) {
+        const cfTxt = p.diff >= 0 ? `+${fmt(p.cut, 2)}` : `−${fmt(p.fill, 2)}`;
+        const cfCol = p.diff >= 0 ? '#dc2626' : '#0284c7';
+        bandSvg += `<line x1="${xx.toFixed(1)}" y1="${yBand}" x2="${xx.toFixed(1)}" y2="${yBand + rowH * 4}" stroke="#e2e8f0" stroke-width="1"/>`;
+        bandSvg += `<text x="${xx.toFixed(1)}" y="${yBand + 16}" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="700">${esc(p.station)}</text>`;
+        bandSvg += `<text x="${xx.toFixed(1)}" y="${yBand + rowH + 16}" text-anchor="middle" fill="#334155" font-size="10">${fmt(p.groundRL, 3)}</text>`;
+        bandSvg += `<text x="${xx.toFixed(1)}" y="${yBand + rowH * 2 + 16}" text-anchor="middle" fill="#dc2626" font-size="10">${fmt(p.formRL, 3)}</text>`;
+        bandSvg += `<text x="${xx.toFixed(1)}" y="${yBand + rowH * 3 + 16}" text-anchor="middle" fill="${cfCol}" font-size="10" font-weight="700">${cfTxt}</text>`;
+      }
+    }
+
+    return `<svg viewBox="0 0 ${W} ${H}" class="survey-svg" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
+      <text x="${W / 2}" y="20" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="800">Longitudinal Profile — Existing Ground vs. Proposed Formation (Grade: ${res.gradePct >= 0 ? '+' : ''}${fmt(res.gradePct, 2)}%)</text>
+      <text x="${W / 2}" y="38" text-anchor="middle" fill="#0284c7" font-size="11.5" font-weight="700">Vertical Exaggeration: ${exag}× (H:V = 1:${exag}) · Datum Elevation: ${fmt(minY, 2)} m</text>
+      <text x="20" y="${padT + plotH / 2}" text-anchor="middle" fill="#475569" font-size="11" font-weight="700" transform="rotate(-90 20 ${padT + plotH / 2})">Elevation (m)</text>
+
+      ${gridSvg}
+      ${dropSvg}
+      ${shadeSvg}
+      <polyline points="${gLine}" fill="none" stroke="#0f172a" stroke-width="2.6"/>
+      <polyline points="${fLine}" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="7,4"/>
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${yAxisBot}" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="${padL}" y1="${yAxisBot}" x2="${W - padR}" y2="${yAxisBot}" stroke="#64748b" stroke-width="1.4"/>
+      ${bandSvg}
+      <text x="${W / 2}" y="${H - 6}" text-anchor="middle" fill="#64748b" font-size="10.5">Solid Black = Existing Ground · Dashed Red = Proposed Formation · Red Shade = CUT · Blue Shade = FILL</text>
+    </svg>`;
+  }
+
+  // =========================================================================
+  // 3. MODULE 3 — 2D CROSS-SECTION PROFILE SKETCH
+  // =========================================================================
+  function renderCrossSectionSvg(res) {
+    const pts = res.points || [];
+    if (pts.length < 2) return '<div class="empty-chart">Add at least 2 offset points to plot the Cross-Section.</div>';
+
+    const W = 780, H = 350;
+    const padL = 74, padR = 42, padT = 48, padB = 64;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const innerPadX = 28;
+
+    const minX = pts[0].offset, maxX = pts[pts.length - 1].offset;
+    const spanX = Math.max(maxX - minX, 2);
+
+    const allY = pts.map(p => p.rl).concat(res.templatePts.map(t => t.y));
+    let minY = Math.min(...allY), maxY = Math.max(...allY);
+    const spanY = Math.max(maxY - minY, 0.8);
+    minY -= spanY * 0.18;
+    maxY += spanY * 0.22;
+
+    const toX = x => padL + innerPadX + ((x - minX) / spanX) * (plotW - 2 * innerPadX);
+    const toY = y => padT + plotH - ((y - minY) / (maxY - minY)) * plotH;
+
+    let gridSvg = '';
+    for (let i = 0; i <= 5; i++) {
+      const val = minY + (i / 5) * (maxY - minY);
+      const yy = toY(val);
+      gridSvg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      gridSvg += `<text x="${padL - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10.5">${fmt(val, 2)}</text>`;
+    }
+
+    // Shaded Cut & Fill polygons
+    let polySvg = '';
+    for (const poly of res.cutPolys) {
+      polySvg += `<polygon points="${poly.map(p => `${toX(p.x).toFixed(1)},${toY(p.y).toFixed(1)}`).join(' ')}" fill="rgba(239,68,68,0.24)" stroke="#ef4444" stroke-width="0.8"/>`;
+    }
+    for (const poly of res.fillPolys) {
+      polySvg += `<polygon points="${poly.map(p => `${toX(p.x).toFixed(1)},${toY(p.y).toFixed(1)}`).join(' ')}" fill="rgba(14,165,233,0.24)" stroke="#0284c7" stroke-width="0.8"/>`;
+    }
+
+    const gLine = pts.map(p => `${toX(p.offset).toFixed(1)},${toY(p.rl).toFixed(1)}`).join(' ');
+    const dLine = res.templatePts.map(p => `${toX(p.x).toFixed(1)},${toY(p.y).toFixed(1)}`).join(' ');
+
+    // Vertical Centerline (CL) at offset = 0
+    let clSvg = '';
+    if (0 >= minX && 0 <= maxX) {
+      const xcl = toX(0);
+      clSvg = `<line x1="${xcl.toFixed(1)}" y1="${padT - 8}" x2="${xcl.toFixed(1)}" y2="${padT + plotH + 4}" stroke="#7c3aed" stroke-width="1.6" stroke-dasharray="8,4,2,4"/>
+               <text x="${xcl.toFixed(1)}" y="${padT - 12}" text-anchor="middle" fill="#7c3aed" font-size="11" font-weight="800">CL (0.0 m)</text>`;
+    }
+
+    // Offset markers & labels
+    let ptSvg = '';
+    for (const p of pts) {
+      const xx = toX(p.offset), yy = toY(p.rl);
+      ptSvg += `<line x1="${xx.toFixed(1)}" y1="${yy.toFixed(1)}" x2="${xx.toFixed(1)}" y2="${padT + plotH}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3"/>`;
+      ptSvg += `<circle cx="${xx.toFixed(1)}" cy="${yy.toFixed(1)}" r="4.2" fill="#0f172a" stroke="#fff" stroke-width="1.4"/>`;
+      ptSvg += `<text x="${xx.toFixed(1)}" y="${(yy - 9).toFixed(1)}" text-anchor="middle" fill="#0f172a" font-size="9.8" font-weight="700">${fmt(p.rl, 2)}</text>`;
+      ptSvg += `<text x="${xx.toFixed(1)}" y="${(padT + plotH + 17).toFixed(1)}" text-anchor="middle" fill="#334155" font-size="10.5" font-weight="700">${p.offset > 0 ? '+' : ''}${p.offset}m</text>`;
+      ptSvg += `<text x="${xx.toFixed(1)}" y="${(padT + plotH + 31).toFixed(1)}" text-anchor="middle" fill="#64748b" font-size="9.5">${esc(p.label)}</text>`;
+    }
+
+    return `<svg viewBox="0 0 ${W} ${H}" class="survey-svg" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
+      <text x="${padL}" y="22" fill="#0f172a" font-size="13.5" font-weight="800">Cross-Section Profile at Station ${esc(res.station)}</text>
+      <text x="${W - padR}" y="22" text-anchor="end" fill="#0369a1" font-size="11.5" font-weight="700">Cut Area = ${fmt(res.cutAreaCoord, 2)} m² · Fill Area = ${fmt(res.fillAreaCoord, 2)} m²</text>
+      <text x="18" y="${padT + plotH / 2}" text-anchor="middle" fill="#475569" font-size="11" font-weight="700" transform="rotate(-90 18 ${padT + plotH / 2})">Elevation (m)</text>
+      ${gridSvg}
+      ${clSvg}
+      ${polySvg}
+      <polyline points="${gLine}" fill="none" stroke="#0f172a" stroke-width="2.6"/>
+      ${res.useTemplate ? `<polyline points="${dLine}" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="6,4"/>` : ''}
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#64748b" stroke-width="1.5"/>
+      ${ptSvg}
+      <text x="${W / 2}" y="${H - 8}" text-anchor="middle" fill="#64748b" font-size="10.5">← LEFT OF CENTERLINE | RIGHT OF CENTERLINE → · Red Shade = CUT · Blue Shade = FILL · Dashed Red = Design Template (B=${res.roadWidth}m)</text>
+    </svg>`;
+  }
+
+  // =========================================================================
+  // 4. MODULE 4 — EARTHWORK VOLUME BARS + MASS-HAUL CURVE
+  // =========================================================================
+  function renderEarthworkSvg(res) {
+    const ivs = res.intervals || [];
+    if (ivs.length === 0) return '<div class="empty-chart">Enter at least 2 stations to plot Earthwork Volumes &amp; Mass-Haul Curve.</div>';
+
+    const W = 820, H = 430;
+    const padL = 72, padR = 38;
+    const plotW = W - padL - padR;
+
+    // Top Chart: Cut vs Fill Volumes by Interval (y: 44 .. 200)
+    const tTop = 46, tH = 148;
+    const maxV = Math.max(10, ...ivs.map(iv => Math.max(iv.vCut, iv.vFill)));
+    const groupW = plotW / ivs.length;
+    const barW = Math.min(34, groupW * 0.34);
+
+    let topSvg = `<text x="${padL}" y="24" fill="#0f172a" font-size="13" font-weight="800">1. Cut vs. Fill Earthwork Volume by Chainage Interval (m³)</text>`;
+    for (let i = 0; i <= 4; i++) {
+      const val = (i / 4) * maxV;
+      const yy = tTop + tH - (i / 4) * tH;
+      topSvg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      topSvg += `<text x="${padL - 8}" y="${(yy + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10">${fmt(val, 0)}</text>`;
+    }
+
+    for (let i = 0; i < ivs.length; i++) {
+      const iv = ivs[i];
+      const cx = padL + (i + 0.5) * groupW;
+      const hCut = (iv.vCut / maxV) * tH;
+      const hFill = (iv.vFill / maxV) * tH;
+      topSvg += `<rect x="${(cx - barW - 2).toFixed(1)}" y="${(tTop + tH - hCut).toFixed(1)}" width="${barW.toFixed(1)}" height="${hCut.toFixed(1)}" rx="3" fill="#ef4444" fill-opacity="0.82"/>`;
+      topSvg += `<rect x="${(cx + 2).toFixed(1)}" y="${(tTop + tH - hFill).toFixed(1)}" width="${barW.toFixed(1)}" height="${hFill.toFixed(1)}" rx="3" fill="#0284c7" fill-opacity="0.82"/>`;
+      if (iv.vCut > 0.1) topSvg += `<text x="${(cx - barW / 2 - 2).toFixed(1)}" y="${(tTop + tH - hCut - 4).toFixed(1)}" text-anchor="middle" fill="#dc2626" font-size="9.5" font-weight="700">${fmt(iv.vCut, 0)}</text>`;
+      if (iv.vFill > 0.1) topSvg += `<text x="${(cx + barW / 2 + 2).toFixed(1)}" y="${(tTop + tH - hFill - 4).toFixed(1)}" text-anchor="middle" fill="#0369a1" font-size="9.5" font-weight="700">${fmt(iv.vFill, 0)}</text>`;
+      topSvg += `<text x="${cx.toFixed(1)}" y="${tTop + tH + 15}" text-anchor="middle" fill="#334155" font-size="9.5" font-weight="700">${esc(iv.from)}–${esc(iv.to)}</text>`;
+    }
+    topSvg += `<line x1="${padL}" y1="${tTop + tH}" x2="${W - padR}" y2="${tTop + tH}" stroke="#64748b" stroke-width="1.4"/>`;
+
+    // Bottom Chart: Mass-Haul Curve (Cumulative Net Volume) (y: 256 .. 388)
+    const bTop = 256, bH = 128;
+    const mh = res.massHaul || [];
+    const minCh = mh[0].chainage, maxCh = mh[mh.length - 1].chainage;
+    const spanCh = Math.max(maxCh - minCh, 1);
+    const maxAbsMH = Math.max(10, ...mh.map(m => Math.abs(m.cumNet)));
+    const toMX = ch => padL + ((ch - minCh) / spanCh) * plotW;
+    const toMY = v => bTop + bH / 2 - (v / (maxAbsMH * 1.15)) * (bH / 2);
+    const yZero = toMY(0);
+
+    let botSvg = `<text x="${padL}" y="242" fill="#0f172a" font-size="13" font-weight="800">2. Cumulative Mass-Haul Diagram (Σ Cut − Σ Fill, m³)</text>`;
+    botSvg += `<line x1="${padL}" y1="${yZero.toFixed(1)}" x2="${W - padR}" y2="${yZero.toFixed(1)}" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5,3"/>`;
+    botSvg += `<text x="${padL - 8}" y="${(yZero + 4).toFixed(1)}" text-anchor="end" fill="#0f172a" font-size="10" font-weight="700">0</text>`;
+    botSvg += `<text x="${padL - 8}" y="${bTop + 10}" text-anchor="end" fill="#dc2626" font-size="9.5">+${fmt(maxAbsMH, 0)}</text>`;
+    botSvg += `<text x="${padL - 8}" y="${bTop + bH}" text-anchor="end" fill="#0284c7" font-size="9.5">−${fmt(maxAbsMH, 0)}</text>`;
+
+    const mhPts = mh.map(m => `${toMX(m.chainage).toFixed(1)},${toMY(m.cumNet).toFixed(1)}`).join(' ');
+    const mhFill = `${toMX(mh[0].chainage).toFixed(1)},${yZero.toFixed(1)} ${mhPts} ${toMX(mh[mh.length - 1].chainage).toFixed(1)},${yZero.toFixed(1)}`;
+    botSvg += `<polygon points="${mhFill}" fill="rgba(124,58,237,0.14)"/>`;
+    botSvg += `<polyline points="${mhPts}" fill="none" stroke="#7c3aed" stroke-width="2.6"/>`;
+    for (const m of mh) {
+      const mx = toMX(m.chainage), my = toMY(m.cumNet);
+      botSvg += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4" fill="#7c3aed" stroke="#fff" stroke-width="1.3"/>`;
+      botSvg += `<text x="${mx.toFixed(1)}" y="${(m.cumNet >= 0 ? my - 8 : my + 14).toFixed(1)}" text-anchor="middle" fill="#4c1d95" font-size="9.5" font-weight="700">${fmt(m.cumNet, 0)}</text>`;
+      botSvg += `<text x="${mx.toFixed(1)}" y="${bTop + bH + 16}" text-anchor="middle" fill="#475569" font-size="9.5">${esc(m.station)}</text>`;
+    }
+
+    return `<svg viewBox="0 0 ${W} ${H}" class="survey-svg" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
+      ${topSvg}
+      ${botSvg}
+      <text x="${W / 2}" y="${H - 6}" text-anchor="middle" fill="#64748b" font-size="10.5">Red Bars = Cut Volume · Blue Bars = Fill Volume · Purple Mass-Haul > 0 = Surplus Cut, < 0 = Borrow Needed</text>
+    </svg>`;
+  }
+
+  // =========================================================================
+  // 5. MODULE 5 — CE321 MULTI-STATION CROSS-SECTION GRID (Matches Slide 43!)
+  // =========================================================================
+  function renderCe321GridHtml(res) {
+    const secs = res.crossSections || [];
+    if (secs.length === 0) return '<div class="empty-chart">Enter TBM BS &amp; Cross-Section IS 1–5 readings to generate station plots.</div>';
+
+    return secs.map(cs => {
+      const valid = cs.rlArr.map((v, idx) => ({ idx: idx + 1, off: cs.offsets[idx], rl: v })).filter(p => p.rl !== null);
+      if (valid.length < 2) return '';
+      const W = 250, H = 148;
+      const padL = 44, padR = 14, padT = 22, padB = 34;
+      const pW = W - padL - padR, pH = H - padT - padB;
+      const ys = valid.map(p => p.rl);
+      let minY = Math.floor((Math.min(...ys) - 0.15) * 4) / 4;
+      let maxY = Math.ceil((Math.max(...ys) + 0.15) * 4) / 4;
+      if (maxY - minY < 0.4) { minY -= 0.25; maxY += 0.25; }
+
+      const toX = idx => padL + ((idx - 1) / 4) * pW;
+      const toY = v => padT + pH - ((v - minY) / (maxY - minY)) * pH;
+      const linePts = valid.map(p => `${toX(p.idx).toFixed(1)},${toY(p.rl).toFixed(1)}`).join(' ');
+
+      let grid = '';
+      for (let t = 0; t <= 2; t++) {
+        const val = minY + (t / 2) * (maxY - minY);
+        const yy = toY(val);
+        grid += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+        grid += `<text x="${padL - 5}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9">${fmt(val, 2)}</text>`;
+      }
+      let dots = '';
+      for (const p of valid) {
+        dots += `<circle cx="${toX(p.idx).toFixed(1)}" cy="${toY(p.rl).toFixed(1)}" r="3.2" fill="#0284c7" stroke="#fff" stroke-width="1"/>`;
+        dots += `<text x="${toX(p.idx).toFixed(1)}" y="${H - 18}" text-anchor="middle" fill="#334155" font-size="9" font-weight="700">${p.idx}</text>`;
+        dots += `<text x="${toX(p.idx).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#0369a1" font-size="8.2">${fmt(p.rl, 2)}</text>`;
+      }
+
+      return `<div class="xs-mini-card">
+        <div class="xs-mini-hdr">
+          <strong>${esc(cs.pointId)}</strong>
+          <button type="button" class="btn-mini-link" data-send-xs="${esc(cs.pointId)}">Analyze →</button>
+        </div>
+        <svg viewBox="0 0 ${W} ${H}" class="survey-svg" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
+          ${grid}
+          <line x1="${toX(3).toFixed(1)}" y1="${padT}" x2="${toX(3).toFixed(1)}" y2="${padT + pH}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,2"/>
+          <polyline points="${linePts}" fill="none" stroke="#0284c7" stroke-width="2.4"/>
+          ${dots}
+        </svg>
+      </div>`;
+    }).join('');
+  }
+
+  global.SurveyCharts = {
+    renderDiffLevelingSvg,
+    renderLongitudinalProfileSvg,
+    renderCrossSectionSvg,
+    renderEarthworkSvg,
+    renderCe321GridHtml
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/**
+ * SurveyLab Studio — Interactive UI Controller (CE321 Auto Leveling)
+ * Supports instant recalculation without losing focus while typing in tables,
+ * toggleable step-by-step derivations, CSV export, SVG download, and Print/PDF lab reports.
+ */
+(function () {
+  'use strict';
+
+  const M = window.SurveyMath;
+  const C = window.SurveyCharts;
+  const $ = id => document.getElementById(id);
+
+  let activeTab = 'tab-diff';
+
+  // Live mutable table states initialized with rich sample datasets
+  const state = {
+    diff: JSON.parse(JSON.stringify(M.SAMPLES.diffLoop)),
+    long: JSON.parse(JSON.stringify(M.SAMPLES.longProfile)),
+    xs: JSON.parse(JSON.stringify(M.SAMPLES.crossSection)),
+    vol: JSON.parse(JSON.stringify(M.SAMPLES.earthwork)),
+    ce: JSON.parse(JSON.stringify(M.SAMPLES.ce321Slide42)),
+    lastDiffRes: null,
+    lastLongRes: null,
+    lastXsRes: null,
+    lastVolRes: null,
+    lastCeRes: null
+  };
+
+  function esc(str) {
+    return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderKpis(elId, list) {
+    $(elId).innerHTML = list.map(k => `
+      <div class="kpi ${k.cls || ''}">
+        <div class="k-lbl">${esc(k.label)}</div>
+        <div class="k-val">${esc(k.value)}</div>
+        ${k.sub ? `<div class="k-sub">${esc(k.sub)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function renderSteps(elId, steps) {
+    $(elId).innerHTML = (steps || []).map(st => `
+      <div class="step-item">
+        <h4>${esc(st.title)}</h4>
+        ${(st.formulas || []).map(f => `<div class="step-formula">${esc(f)}</div>`).join('')}
+      </div>
+    `).join('');
+  }
+
+  function switchTab(tabId) {
+    activeTab = tabId;
+    document.querySelectorAll('#mainNav .nav-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+  }
+
+  // =========================================================================
+  // MODULE 1: DIFFERENTIAL LEVELING
+  // =========================================================================
+  function buildDiffTableRows() {
+    const tb = $('d_tbody');
+    tb.innerHTML = state.diff.rows.map((r, i) => `
+      <tr data-row="${i}">
+        <td><input class="tbl-inp txt" data-k="station" value="${esc(r.station ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="0.001" data-k="bs" value="${esc(r.bs ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="0.001" data-k="is" value="${esc(r.is ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="0.001" data-k="fs" value="${esc(r.fs ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="1" data-k="dist" value="${esc(r.dist ?? '')}" /></td>
+        <td class="num-out rise-col" data-out="rise">—</td>
+        <td class="num-out fall-col" data-out="fall">—</td>
+        <td class="num-out hi-col" data-out="hi">—</td>
+        <td class="num-out" data-out="rl">—</td>
+        <td class="num-out" data-out="corr">—</td>
+        <td class="num-out rl-col" data-out="adjRL">—</td>
+        <td><input class="tbl-inp txt" data-k="remarks" value="${esc(r.remarks ?? '')}" /></td>
+        <td><button type="button" class="del-row-btn" data-del="${i}" title="Delete row">×</button></td>
+      </tr>
+    `).join('');
+
+    tb.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.closest('tr').dataset.row);
+        state.diff.rows[idx][inp.dataset.k] = inp.value;
+        computeDiffOnly();
+      });
+    });
+    tb.querySelectorAll('.del-row-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.diff.rows.splice(Number(btn.dataset.del), 1);
+        buildDiffTableRows();
+        computeDiffOnly();
+      });
+    });
+  }
+
+  function computeDiffOnly() {
+    state.diff.startRL = $('d_startRL').value;
+    state.diff.closingRL = $('d_closeRL').value;
+    state.diff.allowMode = $('d_allowMode').value;
+    state.diff.customAllowMm = $('d_customMm').value;
+    $('d_customWrap').style.display = state.diff.allowMode === 'custom' ? 'flex' : 'none';
+
+    const res = M.solveDifferentialLeveling(state.diff);
+    state.lastDiffRes = res;
+
+    // Update output cells in-place without disturbing focus
+    const trs = $('d_tbody').querySelectorAll('tr');
+    res.rows.forEach((r, i) => {
+      const tr = trs[i];
+      if (!tr) return;
+      tr.classList.toggle('ctrl-row', r.isTP || i === 0);
+      tr.querySelector('[data-out="rise"]').textContent = r.rise !== null ? M.fmt(r.rise) : '';
+      tr.querySelector('[data-out="fall"]').textContent = r.fall !== null ? M.fmt(r.fall) : '';
+      tr.querySelector('[data-out="hi"]').textContent = r.hi !== null ? M.fmt(r.hi) : '';
+      tr.querySelector('[data-out="rl"]').textContent = M.fmt(r.rl);
+      tr.querySelector('[data-out="corr"]').textContent = res.misclosure !== null ? M.fmtSigned(r.corr, 4) : '—';
+      tr.querySelector('[data-out="adjRL"]').textContent = M.fmt(r.adjRL);
+    });
+
+    $('d_tfoot').innerHTML = `
+      <tr>
+        <td>TOTALS</td>
+        <td>ΣBS = ${M.fmt(res.sumBS)}</td>
+        <td>ΣIS = ${M.fmt(res.sumIS)}</td>
+        <td>ΣFS = ${M.fmt(res.sumFS)}</td>
+        <td>${M.fmt(res.distKm * 1000, 0)} m</td>
+        <td>${M.fmt(res.sumRise)}</td>
+        <td>${M.fmt(res.sumFall)}</td>
+        <td>${res.setupCount} setups</td>
+        <td>ΔRL = ${M.fmtSigned(res.chkRL)}</td>
+        <td colspan="4">${res.misclosure !== null ? `Misclosure = ${M.fmtSigned(res.misclosure * 1000, 1)} mm` : 'Open Traverse'}</td>
+      </tr>
+    `;
+
+    const kpis = [
+      { label: 'Arithmetic Check', value: res.arithPass ? 'PASSED ✓' : 'FAILED ✗', sub: `Δ = ${M.fmtSigned(res.chkRL)} m`, cls: res.arithPass ? 'green' : 'red' },
+      { label: 'ΣBS − ΣFS', value: `${M.fmtSigned(res.chkBSFS)} m`, sub: `ΣRise − ΣFall = ${M.fmtSigned(res.chkRiseFall)} m` },
+      { label: 'Instrument Setups', value: `${res.setupCount}`, sub: `K = ${M.fmt(res.distKm, 3)} km` },
+      res.misclosure !== null
+        ? { label: 'Closing Misclosure', value: `${M.fmtSigned(res.misclosure * 1000, 1)} mm`, sub: `Allowable: ±${M.fmt(res.allowableMm, 2)} mm (${res.misclosurePass ? 'ACCEPT ✓' : 'EXCEEDS ⚠'})`, cls: res.misclosurePass ? 'green' : 'red' }
+        : { label: 'Final Computed RL', value: `${M.fmt(res.lastRL)} m`, sub: 'Enter Closing BM for loop check', cls: 'amber' }
+    ];
+    renderKpis('d_kpis', kpis);
+
+    const cb = $('d_checkBanner');
+    cb.className = `check-banner ${res.arithPass ? 'pass' : 'fail'}`;
+    cb.innerHTML = `
+      <div>
+        <span class="badge ${res.arithPass ? 'pass' : 'fail'}">${res.arithPass ? '✓ ARITHMETIC CHECK PASSED' : '✗ ARITHMETIC MISMATCH'}</span>
+        ${res.misclosure !== null ? `<span class="badge ${res.misclosurePass ? 'pass' : 'warn'}" style="margin-left:6px;">${res.misclosurePass ? '✓ LOOP CLOSURE ACCEPTABLE' : '⚠ EXCEEDS ALLOWABLE MISCLOSURE'}</span>` : ''}
+      </div>
+      <div class="check-eq">
+        ΣBS − ΣFS (${M.fmtSigned(res.chkBSFS)}) = ΣRise − ΣFall (${M.fmtSigned(res.chkRiseFall)}) = Last RL − First RL (${M.fmtSigned(res.chkRL)})
+      </div>
+    `;
+
+    $('d_chart').innerHTML = C.renderDiffLevelingSvg(res);
+    renderSteps('d_steps', res.steps);
+  }
+
+  // =========================================================================
+  // MODULE 2: LONGITUDINAL PROFILE
+  // =========================================================================
+  function buildLongTableRows() {
+    const tb = $('l_tbody');
+    tb.innerHTML = state.long.rows.map((r, i) => `
+      <tr data-row="${i}">
+        <td><input class="tbl-inp txt" data-k="station" value="${esc(r.station ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="5" data-k="chainage" value="${esc(r.chainage ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="0.001" data-k="bs" value="${esc(r.bs ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="0.001" data-k="is" value="${esc(r.is ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="0.001" data-k="fs" value="${esc(r.fs ?? '')}" /></td>
+        <td class="num-out hi-col" data-out="hi">—</td>
+        <td class="num-out rl-col" data-out="rl">—</td>
+        <td class="num-out" data-out="formRL">—</td>
+        <td class="num-out" data-out="cf">—</td>
+        <td><input class="tbl-inp txt" data-k="remarks" value="${esc(r.remarks ?? '')}" /></td>
+        <td><button type="button" class="del-row-btn" data-del="${i}">×</button></td>
+      </tr>
+    `).join('');
+
+    tb.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.closest('tr').dataset.row);
+        state.long.rows[idx][inp.dataset.k] = inp.value;
+        computeLongOnly();
+      });
+    });
+    tb.querySelectorAll('.del-row-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.long.rows.splice(Number(btn.dataset.del), 1);
+        buildLongTableRows();
+        computeLongOnly();
+      });
+    });
+  }
+
+  function computeLongOnly() {
+    state.long.startRL = $('l_startRL').value;
+    state.long.formStartRL = $('l_formRL').value;
+    state.long.gradePct = $('l_grade').value;
+    const exag = Number($('l_exag').value) || 10;
+
+    const res = M.solveLongitudinalProfile(state.long);
+    state.lastLongRes = res;
+
+    const trs = $('l_tbody').querySelectorAll('tr');
+    res.rows.forEach((r, i) => {
+      const tr = trs[i];
+      if (!tr) return;
+      tr.classList.toggle('ctrl-row', r.hi !== null);
+      tr.querySelector('[data-out="hi"]').textContent = r.hi !== null ? M.fmt(r.hi) : '';
+      tr.querySelector('[data-out="rl"]').textContent = r.rl !== null ? M.fmt(r.rl) : '—';
+      tr.querySelector('[data-out="formRL"]').textContent = r.formRL !== null ? M.fmt(r.formRL) : '—';
+      const cfEl = tr.querySelector('[data-out="cf"]');
+      if (r.diff !== null) {
+        cfEl.textContent = r.diff >= 0 ? `CUT +${M.fmt(r.cut)} m` : `FILL −${M.fmt(r.fill)} m`;
+        cfEl.className = `num-out ${r.diff >= 0 ? 'fall-col' : 'rl-col'}`;
+      } else {
+        cfEl.textContent = '—';
+        cfEl.className = 'num-out';
+      }
+    });
+
+    renderKpis('l_kpis', [
+      { label: 'Profile Length', value: `${M.fmt(res.totalLen, 1)} m`, sub: `${res.profilePoints.length} chainage stations` },
+      { label: 'Max Depth of Cut', value: `${M.fmt(res.maxCut)} m`, sub: `Profile Cut Area = ${M.fmt(res.cutArea2D, 1)} m²`, cls: 'red' },
+      { label: 'Max Height of Fill', value: `${M.fmt(res.maxFill)} m`, sub: `Profile Fill Area = ${M.fmt(res.fillArea2D, 1)} m²`, cls: 'green' },
+      { label: 'Proposed Grade', value: `${res.gradePct >= 0 ? '+' : ''}${M.fmt(res.gradePct, 2)}%`, sub: `Start Formation RL = ${M.fmt(res.formStartRL)} m`, cls: 'amber' }
+    ]);
+
+    $('l_chart').innerHTML = C.renderLongitudinalProfileSvg(res, exag);
+    renderSteps('l_steps', res.steps);
+  }
+
+  // =========================================================================
+  // MODULE 3: CROSS-SECTION PROFILE
+  // =========================================================================
+  function buildXsTableRows() {
+    const tb = $('x_tbody');
+    tb.innerHTML = state.xs.points.map((p, i) => `
+      <tr data-row="${i}">
+        <td><input class="tbl-inp" type="number" step="0.5" data-k="offset" value="${esc(p.offset ?? '')}" /></td>
+        <td><input class="tbl-inp txt" data-k="label" value="${esc(p.label ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="0.001" data-k="reading" value="${esc(p.reading ?? '')}" /></td>
+        <td class="num-out rl-col" data-out="rl">—</td>
+        <td class="num-out" data-out="design">—</td>
+        <td class="num-out" data-out="cf">—</td>
+        <td><button type="button" class="del-row-btn" data-del="${i}">×</button></td>
+      </tr>
+    `).join('');
+
+    tb.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.closest('tr').dataset.row);
+        state.xs.points[idx][inp.dataset.k] = inp.value;
+        computeXsOnly();
+      });
+    });
+    tb.querySelectorAll('.del-row-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.xs.points.splice(Number(btn.dataset.del), 1);
+        buildXsTableRows();
+        computeXsOnly();
+      });
+    });
+  }
+
+  function computeXsOnly() {
+    state.xs.station = $('x_station').value;
+    state.xs.inputMode = $('x_mode').value;
+    state.xs.hi = $('x_hi').value;
+    state.xs.formRL = $('x_formRL').value;
+    state.xs.roadWidth = $('x_width').value;
+    state.xs.cutSlope = $('x_cutSlope').value;
+    state.xs.fillSlope = $('x_fillSlope').value;
+
+    const isHI = state.xs.inputMode === 'hi';
+    $('x_hiWrap').style.display = isHI ? 'flex' : 'none';
+    $('x_readHdr').textContent = isHI ? 'Staff Reading (m)' : 'Ground RL (m)';
+
+    const res = M.solveCrossSection(state.xs);
+    state.lastXsRes = res;
+
+    // Match rows by offset to display computed RLs
+    const trs = $('x_tbody').querySelectorAll('tr');
+    state.xs.points.forEach((pIn, i) => {
+      const tr = trs[i];
+      if (!tr) return;
+      const off = Number(pIn.offset);
+      const matched = res.points.find(pt => Math.abs(pt.offset - off) < 1e-6);
+      tr.classList.toggle('ctrl-row', Math.abs(off) < 1e-6);
+      if (matched) {
+        tr.querySelector('[data-out="rl"]').textContent = M.fmt(matched.rl);
+        tr.querySelector('[data-out="design"]').textContent = M.fmt(matched.designRL);
+        const cfEl = tr.querySelector('[data-out="cf"]');
+        cfEl.textContent = matched.diff >= 0 ? `CUT +${M.fmt(matched.cut)}` : `FILL −${M.fmt(matched.fill)}`;
+        cfEl.className = `num-out ${matched.diff >= 0 ? 'fall-col' : 'rl-col'}`;
+      }
+    });
+
+    renderKpis('x_kpis', [
+      { label: 'Cut Area (Coordinate)', value: `${M.fmt(res.cutAreaCoord, 3)} m²`, sub: `Trapezoidal: ${M.fmt(res.cutAreaTrap, 3)} m²`, cls: 'red' },
+      { label: 'Fill Area (Coordinate)', value: `${M.fmt(res.fillAreaCoord, 3)} m²`, sub: `Trapezoidal: ${M.fmt(res.fillAreaTrap, 3)} m²`, cls: 'green' },
+      { label: 'Centerline (CL) RL', value: `${M.fmt(res.clRL)} m`, sub: `Formation RL = ${M.fmt(res.formRL)} m` },
+      { label: 'Design Template', value: `B = ${M.fmt(res.roadWidth, 1)} m`, sub: `Slopes 1:${res.cutSlope} (Cut) / 1:${res.fillSlope} (Fill)`, cls: 'amber' }
+    ]);
+
+    $('x_chart').innerHTML = C.renderCrossSectionSvg(res);
+    renderSteps('x_steps', res.steps);
+  }
+
+  // =========================================================================
+  // MODULE 4: EARTHWORK VOLUMES
+  // =========================================================================
+  function buildVolTableRows() {
+    const tb = $('v_tbody');
+    tb.innerHTML = state.vol.rows.map((r, i) => `
+      <tr data-row="${i}">
+        <td><input class="tbl-inp txt" data-k="station" value="${esc(r.station ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="5" data-k="chainage" value="${esc(r.chainage ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="0.1" min="0" data-k="cutArea" value="${esc(r.cutArea ?? '')}" /></td>
+        <td><input class="tbl-inp" type="number" step="0.1" min="0" data-k="fillArea" value="${esc(r.fillArea ?? '')}" /></td>
+        <td class="num-out" data-out="len">—</td>
+        <td class="num-out fall-col" data-out="vCut">—</td>
+        <td class="num-out rl-col" data-out="vFill">—</td>
+        <td class="num-out" data-out="cumNet">—</td>
+        <td><button type="button" class="del-row-btn" data-del="${i}">×</button></td>
+      </tr>
+    `).join('');
+
+    tb.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.closest('tr').dataset.row);
+        state.vol.rows[idx][inp.dataset.k] = inp.value;
+        computeVolOnly();
+      });
+    });
+    tb.querySelectorAll('.del-row-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.vol.rows.splice(Number(btn.dataset.del), 1);
+        buildVolTableRows();
+        computeVolOnly();
+      });
+    });
+  }
+
+  function computeVolOnly() {
+    const res = M.solveEarthworkVolume(state.vol);
+    state.lastVolRes = res;
+
+    const trs = $('v_tbody').querySelectorAll('tr');
+    state.vol.rows.forEach((rIn, i) => {
+      const tr = trs[i];
+      if (!tr) return;
+      const ch = Number(rIn.chainage);
+      const iv = res.intervals.find(x => Math.abs(x.ch2 - ch) < 1e-4);
+      tr.querySelector('[data-out="len"]').textContent = iv ? `${M.fmt(iv.L, 1)} m` : 'Start';
+      tr.querySelector('[data-out="vCut"]').textContent = iv ? M.fmt(iv.vCut, 2) : '0.00';
+      tr.querySelector('[data-out="vFill"]').textContent = iv ? M.fmt(iv.vFill, 2) : '0.00';
+      tr.querySelector('[data-out="cumNet"]').textContent = iv ? M.fmtSigned(iv.cumNet, 2) : '0.00';
+    });
+
+    $('v_tfoot').innerHTML = `
+      <tr>
+        <td colspan="4">TOTAL EARTHWORK (AVERAGE END AREA)</td>
+        <td>${res.rows.length > 1 ? M.fmt(res.rows[res.rows.length - 1].chainage - res.rows[0].chainage, 1) + ' m' : '0 m'}</td>
+        <td>${M.fmt(res.totalCutAEA, 2)} m³</td>
+        <td>${M.fmt(res.totalFillAEA, 2)} m³</td>
+        <td colspan="2">Net: ${M.fmtSigned(res.netVolume, 2)} m³</td>
+      </tr>
+    `;
+
+    renderKpis('v_kpis', [
+      { label: 'Total Cut Volume (AEA)', value: `${M.fmt(res.totalCutAEA, 2)} m³`, sub: res.prismApplicable ? `Prismoidal: ${M.fmt(res.prismCut, 2)} m³` : 'Add ≥3 equal-spacing stns for Prismoidal', cls: 'red' },
+      { label: 'Total Fill Volume (AEA)', value: `${M.fmt(res.totalFillAEA, 2)} m³`, sub: res.prismApplicable ? `Prismoidal: ${M.fmt(res.prismFill, 2)} m³` : 'Average End Area method', cls: 'green' },
+      { label: 'Total Earthwork', value: `${M.fmt(res.totalEarthwork, 2)} m³`, sub: 'Cut + Fill combined' },
+      { label: 'Net Volume (Cut − Fill)', value: `${M.fmtSigned(res.netVolume, 2)} m³`, sub: res.netVolume >= 0 ? 'Surplus Cut (Waste)' : 'Fill Deficit (Borrow)', cls: 'amber' }
+    ]);
+
+    $('v_chart').innerHTML = C.renderEarthworkSvg(res);
+    renderSteps('v_steps', res.steps);
+  }
+
+  // =========================================================================
+  // MODULE 5: CE321 MASTER FIELD SHEET (STADIA + 5-PT CROSS SECTIONS)
+  // =========================================================================
+  function buildCeTableRows() {
+    const tb = $('c_tbody');
+    tb.innerHTML = state.ce.rows.map((r, i) => `
+      <tr data-row="${i}">
+        <td><input class="tbl-inp narrow" data-k="pointId" value="${esc(r.pointId ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="bsTop" value="${esc(r.bsTop ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="bsMid" value="${esc(r.bsMid ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="bsBot" value="${esc(r.bsBot ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is1" value="${esc(r.is1 ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is2" value="${esc(r.is2 ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is3" value="${esc(r.is3 ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is4" value="${esc(r.is4 ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is5" value="${esc(r.is5 ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="fsTop" value="${esc(r.fsTop ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="fsMid" value="${esc(r.fsMid ?? '')}" /></td>
+        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="fsBot" value="${esc(r.fsBot ?? '')}" /></td>
+        <td class="num-out hi-col" data-out="hi">—</td>
+        <td><input class="tbl-inp narrow" type="number" step="1" data-k="dist" value="${esc(r.dist ?? '')}" /></td>
+        <td class="num-out rl-col" data-out="ctrlZ">—</td>
+        <td class="num-out" data-out="rl1">—</td>
+        <td class="num-out" data-out="rl2">—</td>
+        <td class="num-out rl-col" data-out="rl3">—</td>
+        <td class="num-out" data-out="rl4">—</td>
+        <td class="num-out" data-out="rl5">—</td>
+        <td><input class="tbl-inp txt" data-k="remarks" value="${esc(r.remarks ?? '')}" /></td>
+        <td><button type="button" class="del-row-btn" data-del="${i}">×</button></td>
+      </tr>
+    `).join('');
+
+    tb.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        const idx = Number(inp.closest('tr').dataset.row);
+        state.ce.rows[idx][inp.dataset.k] = inp.value;
+        computeCeOnly();
+      });
+    });
+    tb.querySelectorAll('.del-row-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ce.rows.splice(Number(btn.dataset.del), 1);
+        buildCeTableRows();
+        computeCeOnly();
+      });
+    });
+  }
+
+  function computeCeOnly() {
+    state.ce.startRL = $('c_startRL').value;
+    state.ce.closingRL = $('c_closeRL').value;
+    const offArr = String($('c_offsets').value || '-10,-5,0,5,10').split(',').map(s => Number(s.trim()));
+    if (offArr.length === 5 && offArr.every(Number.isFinite)) state.ce.offsets = offArr;
+
+    const res = M.solveCe321Sheet(state.ce);
+    state.lastCeRes = res;
+
+    const trs = $('c_tbody').querySelectorAll('tr');
+    res.rows.forEach((r, i) => {
+      const tr = trs[i];
+      if (!tr) return;
+      tr.classList.toggle('ctrl-row', r.isControl);
+      tr.querySelector('[data-out="hi"]').textContent = r.hiAdj !== null ? M.fmt(r.hiAdj) : '';
+      tr.querySelector('[data-out="ctrlZ"]').textContent = r.adjZ !== null ? M.fmt(r.adjZ) : '';
+      for (let k = 0; k < 5; k++) {
+        tr.querySelector(`[data-out="rl${k + 1}"]`).textContent = r.rlArr[k] !== null ? M.fmt(r.rlArr[k]) : '';
+      }
+    });
+
+    renderKpis('c_kpis', [
+      { label: 'Computed Cross-Sections', value: `${res.crossSections.length}`, sub: `${res.crossSections.length * 5} ground elevations (Pts 1–5)` },
+      { label: 'Control ΣBS / ΣFS', value: `${M.fmt(res.sumBS)} / ${M.fmt(res.sumFS)}`, sub: 'm (mid-hair readings)' },
+      res.misclosure !== null
+        ? { label: 'Loop Misclosure (Adj.)', value: `${M.fmtSigned(res.misclosure * 1000, 1)} mm`, sub: `Computed ${M.fmt(res.lastControlZ)} vs Known ${M.fmt(res.closeRL)} m`, cls: Math.abs(res.misclosure * 1000) <= 15 ? 'green' : 'amber' }
+        : { label: 'Start TBM RL', value: `${M.fmt(res.startRL)} m`, sub: 'Enter Ending TBM for adjustment' }
+    ]);
+
+    const grid = $('c_xsGrid');
+    grid.innerHTML = C.renderCe321GridHtml(res);
+    grid.querySelectorAll('button[data-send-xs]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.sendXs;
+        const cs = res.crossSections.find(x => x.pointId === pid);
+        if (!cs) return;
+        state.xs.station = cs.pointId;
+        state.xs.inputMode = 'hi';
+        state.xs.hi = Number(cs.hi.toFixed(3));
+        const clVal = cs.rlArr[2] !== null ? cs.rlArr[2] : cs.rlArr.find(v => v !== null);
+        state.xs.formRL = Number((clVal || 10).toFixed(3));
+        state.xs.points = cs.offsets.map((off, idx) => ({
+          offset: off,
+          reading: cs.isArr[idx] !== null ? cs.isArr[idx] : '',
+          label: idx === 2 ? 'CL' : `Pt ${idx + 1}`
+        }));
+        $('x_station').value = state.xs.station;
+        $('x_mode').value = 'hi';
+        $('x_hi').value = state.xs.hi;
+        $('x_formRL').value = state.xs.formRL;
+        buildXsTableRows();
+        computeXsOnly();
+        switchTab('tab-xs');
+      });
+    });
+
+    renderSteps('c_steps', res.steps);
+  }
+
+  // =========================================================================
+  // CSV EXPORT & SVG DOWNLOAD
+  // =========================================================================
+  function downloadBlob(text, filename, mime) {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportActiveTabCsv() {
+    let lines = [];
+    let fname = 'surveylab-export.csv';
+    if (activeTab === 'tab-diff' && state.lastDiffRes) {
+      fname = 'differential-leveling.csv';
+      lines.push(['Station', 'BS', 'IS', 'FS', 'Dist', 'Rise', 'Fall', 'HI', 'Unadj_RL', 'Corr', 'Adj_RL', 'Remarks']);
+      state.lastDiffRes.rows.forEach(r => lines.push([r.station, r.bs ?? '', r.is ?? '', r.fs ?? '', r.dist, r.rise !== null ? r.rise.toFixed(3) : '', r.fall !== null ? r.fall.toFixed(3) : '', r.hi !== null ? r.hi.toFixed(3) : '', r.rl.toFixed(3), r.corr.toFixed(4), r.adjRL.toFixed(3), r.remarks]));
+    } else if (activeTab === 'tab-long' && state.lastLongRes) {
+      fname = 'longitudinal-profile.csv';
+      lines.push(['Station', 'Chainage', 'BS', 'IS', 'FS', 'HI', 'Ground_RL', 'Formation_RL', 'Cut', 'Fill', 'Remarks']);
+      state.lastLongRes.rows.forEach(r => lines.push([r.station, r.chainage ?? '', r.bs ?? '', r.is ?? '', r.fs ?? '', r.hi !== null ? r.hi.toFixed(3) : '', r.rl !== null ? r.rl.toFixed(3) : '', r.formRL !== null ? r.formRL.toFixed(3) : '', r.cut.toFixed(3), r.fill.toFixed(3), r.remarks]));
+    } else if (activeTab === 'tab-xs' && state.lastXsRes) {
+      fname = `cross-section-${state.lastXsRes.station}.csv`;
+      lines.push(['Offset_m', 'Label', 'Reading', 'Ground_RL', 'Design_RL', 'Cut_m', 'Fill_m']);
+      state.lastXsRes.points.forEach(p => lines.push([p.offset, p.label, p.reading ?? '', p.rl.toFixed(3), p.designRL.toFixed(3), p.cut.toFixed(3), p.fill.toFixed(3)]));
+    } else if (activeTab === 'tab-vol' && state.lastVolRes) {
+      fname = 'earthwork-volumes.csv';
+      lines.push(['From', 'To', 'Length_m', 'Cut_Area_1', 'Cut_Area_2', 'Fill_Area_1', 'Fill_Area_2', 'Cut_Vol_m3', 'Fill_Vol_m3', 'Cum_Net_m3']);
+      state.lastVolRes.intervals.forEach(iv => lines.push([iv.from, iv.to, iv.L.toFixed(1), iv.aCut1.toFixed(2), iv.aCut2.toFixed(2), iv.aFill1.toFixed(2), iv.aFill2.toFixed(2), iv.vCut.toFixed(2), iv.vFill.toFixed(2), iv.cumNet.toFixed(2)]));
+    } else if (activeTab === 'tab-ce321' && state.lastCeRes) {
+      fname = 'ce321-master-field-sheet.csv';
+      lines.push(['Point_ID', 'BS_Mid', 'IS1', 'IS2', 'IS3_CL', 'IS4', 'IS5', 'FS_Mid', 'HI_Adj', 'Dist', 'Control_Z', 'RL1', 'RL2', 'RL3_CL', 'RL4', 'RL5', 'Remarks']);
+      state.lastCeRes.rows.forEach(r => lines.push([r.pointId, r.bsMid ?? '', ...r.isArr.map(v => v ?? ''), r.fsMid ?? '', r.hiAdj !== null ? r.hiAdj.toFixed(3) : '', r.dist ?? '', r.adjZ !== null ? r.adjZ.toFixed(3) : '', ...r.rlArr.map(v => v !== null ? v.toFixed(3) : ''), r.remarks]));
+    }
+    const csv = lines.map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    downloadBlob(csv, fname, 'text/csv;charset=utf-8');
+  }
+
+  // =========================================================================
+  // INITIALIZE ALL EVENTS
+  // =========================================================================
+  function init() {
+    document.querySelectorAll('#mainNav .nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    $('btnPrintPdf').addEventListener('click', () => window.print());
+    $('btnExportCsv').addEventListener('click', exportActiveTabCsv);
+
+    document.querySelectorAll('button[data-toggle-steps]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = $(btn.dataset.toggleSteps);
+        const open = p.classList.toggle('open');
+        btn.textContent = open ? '📝 Hide Calculation Steps' : '📝 Show Calculation Steps';
+      });
+    });
+
+    document.querySelectorAll('button[data-dl-svg]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const svg = $(btn.dataset.dlSvg)?.querySelector('svg');
+        if (svg) downloadBlob(svg.outerHTML, `${btn.dataset.dlSvg}.svg`, 'image/svg+xml;charset=utf-8');
+      });
+    });
+
+    // Module 1 controls
+    ['d_startRL', 'd_closeRL', 'd_allowMode', 'd_customMm'].forEach(id => {
+      $(id).addEventListener('input', computeDiffOnly);
+      $(id).addEventListener('change', computeDiffOnly);
+    });
+    $('d_addRow').addEventListener('click', () => {
+      state.diff.rows.push({ station: `Pt ${state.diff.rows.length + 1}`, bs: '', is: '', fs: '', dist: 25, remarks: '' });
+      buildDiffTableRows(); computeDiffOnly();
+    });
+    $('d_clear').addEventListener('click', () => {
+      state.diff.rows = [{ station: 'BM 1', bs: '', is: '', fs: '', dist: 0, remarks: 'Start BM' }];
+      $('d_closeRL').value = '';
+      buildDiffTableRows(); computeDiffOnly();
+    });
+    $('d_loadLoop').addEventListener('click', () => {
+      state.diff = JSON.parse(JSON.stringify(M.SAMPLES.diffLoop));
+      $('d_startRL').value = state.diff.startRL; $('d_closeRL').value = state.diff.closingRL; $('d_allowMode').value = state.diff.allowMode;
+      buildDiffTableRows(); computeDiffOnly();
+    });
+    $('d_loadInv').addEventListener('click', () => {
+      state.diff = JSON.parse(JSON.stringify(M.SAMPLES.diffInverted));
+      $('d_startRL').value = state.diff.startRL; $('d_closeRL').value = state.diff.closingRL;
+      $('d_allowMode').value = 'custom'; $('d_customMm').value = 100;
+      buildDiffTableRows(); computeDiffOnly();
+    });
+
+    // Module 2 controls
+    ['l_startRL', 'l_formRL', 'l_grade', 'l_exag'].forEach(id => {
+      $(id).addEventListener('input', computeLongOnly);
+      $(id).addEventListener('change', computeLongOnly);
+    });
+    $('l_addRow').addEventListener('click', () => {
+      const lastCh = state.long.rows.reduce((acc, r) => Math.max(acc, Number(r.chainage) || 0), 0);
+      const nextCh = lastCh + 20;
+      state.long.rows.push({ station: M.formatChainage(nextCh), chainage: nextCh, bs: '', is: '', fs: '', remarks: '' });
+      buildLongTableRows(); computeLongOnly();
+    });
+    $('l_clear').addEventListener('click', () => {
+      state.long.rows = [{ station: 'BM 1', chainage: '', bs: '', is: '', fs: '', remarks: 'Start BM' }];
+      buildLongTableRows(); computeLongOnly();
+    });
+    $('l_loadSample').addEventListener('click', () => {
+      state.long = JSON.parse(JSON.stringify(M.SAMPLES.longProfile));
+      $('l_startRL').value = state.long.startRL; $('l_formRL').value = state.long.formStartRL; $('l_grade').value = state.long.gradePct;
+      buildLongTableRows(); computeLongOnly();
+    });
+
+    // Module 3 controls
+    ['x_station', 'x_mode', 'x_hi', 'x_formRL', 'x_width', 'x_cutSlope', 'x_fillSlope'].forEach(id => {
+      $(id).addEventListener('input', computeXsOnly);
+      $(id).addEventListener('change', computeXsOnly);
+    });
+    $('x_addRow').addEventListener('click', () => {
+      state.xs.points.push({ offset: 15, reading: '', label: 'R15' });
+      buildXsTableRows(); computeXsOnly();
+    });
+    $('x_clear').addEventListener('click', () => {
+      state.xs.points = [{ offset: -5, reading: '', label: 'L5' }, { offset: 0, reading: '', label: 'CL' }, { offset: 5, reading: '', label: 'R5' }];
+      buildXsTableRows(); computeXsOnly();
+    });
+    $('x_loadSample').addEventListener('click', () => {
+      state.xs = JSON.parse(JSON.stringify(M.SAMPLES.crossSection));
+      $('x_station').value = state.xs.station; $('x_mode').value = state.xs.inputMode;
+      $('x_hi').value = state.xs.hi; $('x_formRL').value = state.xs.formRL;
+      $('x_width').value = state.xs.roadWidth; $('x_cutSlope').value = state.xs.cutSlope; $('x_fillSlope').value = state.xs.fillSlope;
+      buildXsTableRows(); computeXsOnly();
+    });
+    $('x_sendVol').addEventListener('click', () => {
+      if (!state.lastXsRes) return;
+      const stn = state.lastXsRes.station;
+      const m = /^(\d+)\+(\d+(?:\.\d+)?)$/.exec(stn.trim());
+      const ch = m ? Number(m[1]) * 1000 + Number(m[2]) : (Number(stn) || (state.vol.rows.length * 20));
+      const existing = state.vol.rows.find(r => Math.abs(Number(r.chainage) - ch) < 1e-4);
+      const cutA = Number(state.lastXsRes.cutAreaCoord.toFixed(2));
+      const fillA = Number(state.lastXsRes.fillAreaCoord.toFixed(2));
+      if (existing) { existing.station = stn; existing.cutArea = cutA; existing.fillArea = fillA; }
+      else state.vol.rows.push({ station: stn, chainage: ch, cutArea: cutA, fillArea: fillA });
+      buildVolTableRows(); computeVolOnly();
+      $('x_sentMsg').textContent = `✓ Saved ${stn} (Cut ${cutA} m², Fill ${fillA} m²) to Module 4!`;
+      switchTab('tab-vol');
+    });
+
+    // Module 4 controls
+    $('v_addRow').addEventListener('click', () => {
+      const lastCh = state.vol.rows.reduce((acc, r) => Math.max(acc, Number(r.chainage) || 0), 0);
+      const nextCh = lastCh + 20;
+      state.vol.rows.push({ station: M.formatChainage(nextCh), chainage: nextCh, cutArea: 0, fillArea: 0 });
+      buildVolTableRows(); computeVolOnly();
+    });
+    $('v_clear').addEventListener('click', () => {
+      state.vol.rows = [{ station: '0+000', chainage: 0, cutArea: 0, fillArea: 0 }, { station: '0+020', chainage: 20, cutArea: 0, fillArea: 0 }];
+      buildVolTableRows(); computeVolOnly();
+    });
+    $('v_loadSample').addEventListener('click', () => {
+      state.vol = JSON.parse(JSON.stringify(M.SAMPLES.earthwork));
+      buildVolTableRows(); computeVolOnly();
+    });
+
+    // Module 5 (CE321) controls
+    ['c_startRL', 'c_closeRL', 'c_offsets'].forEach(id => $(id).addEventListener('input', computeCeOnly));
+    $('c_addRow').addEventListener('click', () => {
+      state.ce.rows.push({ pointId: `0+${String(state.ce.rows.length * 15).padStart(3, '0')}` });
+      buildCeTableRows(); computeCeOnly();
+    });
+    $('c_loadSlide42').addEventListener('click', () => {
+      state.ce = JSON.parse(JSON.stringify(M.SAMPLES.ce321Slide42));
+      $('c_startRL').value = state.ce.startRL; $('c_closeRL').value = state.ce.closingRL;
+      $('c_offsets').value = state.ce.offsets.join(', ');
+      buildCeTableRows(); computeCeOnly();
+    });
+    $('c_loadBlank15').addEventListener('click', () => {
+      state.ce = JSON.parse(JSON.stringify(M.SAMPLES.ce321Blank15m));
+      $('c_startRL').value = state.ce.startRL; $('c_closeRL').value = '';
+      $('c_offsets').value = state.ce.offsets.join(', ');
+      buildCeTableRows(); computeCeOnly();
+    });
+    $('c_sendLong').addEventListener('click', () => {
+      if (!state.lastCeRes || state.lastCeRes.centerlineProfile.length < 2) return;
+      const cl = state.lastCeRes.centerlineProfile;
+      const hiRef = Math.ceil(Math.max(...cl.map(p => p.rl))) + 1.5;
+      state.long.startRL = Number(cl[0].rl.toFixed(3));
+      state.long.formStartRL = Number(cl[0].rl.toFixed(3));
+      state.long.gradePct = 0;
+      state.long.rows = [
+        { station: 'TBM (CL)', chainage: '', bs: Number((hiRef - cl[0].rl).toFixed(3)), is: '', fs: '', remarks: 'Imported from CE321 Sheet' },
+        ...cl.map((p, idx) => ({
+          station: p.station, chainage: p.chainage,
+          bs: '', is: idx < cl.length - 1 ? Number((hiRef - p.rl).toFixed(3)) : '',
+          fs: idx === cl.length - 1 ? Number((hiRef - p.rl).toFixed(3)) : '',
+          remarks: 'CL (Pt 3)'
+        }))
+      ];
+      $('l_startRL').value = state.long.startRL;
+      $('l_formRL').value = state.long.formStartRL;
+      $('l_grade').value = 0;
+      buildLongTableRows(); computeLongOnly();
+      switchTab('tab-long');
+    });
+
+    // Initial render of all 5 modules
+    buildDiffTableRows(); computeDiffOnly();
+    buildLongTableRows(); computeLongOnly();
+    buildXsTableRows(); computeXsOnly();
+    buildVolTableRows(); computeVolOnly();
+    buildCeTableRows(); computeCeOnly();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+
+</script>
+</body>
+</html>
