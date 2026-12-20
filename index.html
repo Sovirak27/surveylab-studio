@@ -325,22 +325,71 @@ body {
 /* CE321 Cross-Section Mini-Grid */
 .xs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 12px;
 }
 .xs-mini-card {
   border: 1px solid var(--border);
   border-radius: 9px;
   background: #ffffff;
-  padding: 8px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 .xs-mini-hdr {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 4px;
+  gap: 6px;
   font-size: 12.5px;
 }
+.xs-setup-tag {
+  display: inline-block;
+  margin-left: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #0f766e;
+  background: #ccfbf1;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.xs-mini-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'JetBrains Mono', 'Consolas', monospace;
+  font-size: 10px;
+}
+.xs-mini-tbl th, .xs-mini-tbl td {
+  border: 1px solid var(--border-light);
+  padding: 2px 3px;
+  text-align: center;
+}
+.xs-mini-tbl th { background: #f1f5f9; color: #334155; font-weight: 800; }
+.xs-mini-tbl .cl-cell { background: #e0f2fe; color: #0369a1; font-weight: 800; }
+.inline-check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text);
+  padding-top: 18px;
+  cursor: pointer;
+}
+.inline-check input { width: 16px; height: 16px; cursor: pointer; accent-color: #0f766e; }
+.wire-warn {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--amber-soft);
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 12px;
+  font-weight: 600;
+  display: none;
+}
+.wire-warn.open { display: block; }
 .btn-mini-link {
   border: none;
   background: var(--primary-soft);
@@ -412,7 +461,7 @@ body {
       <button type="button" class="nav-tab" data-tab="tab-long">2. Longitudinal Profile</button>
       <button type="button" class="nav-tab" data-tab="tab-xs">3. Cross-Section Profile</button>
       <button type="button" class="nav-tab" data-tab="tab-vol">4. Area &amp; Volume (Earthwork)</button>
-      <button type="button" class="nav-tab ce-tab" data-tab="tab-ce321">5. CE321 Field Sheet (5-Pt XS)</button>
+      <button type="button" class="nav-tab ce-tab" data-tab="tab-ce321">5. Combined Long + Cross-Section</button>
     </nav>
 
     <div class="top-actions">
@@ -717,17 +766,19 @@ body {
     </section>
 
     <!-- =================================================================== -->
-    <!-- MODULE 5: CE321 MASTER FIELD SHEET (STADIA + 5-PT CROSS SECTIONS)   -->
+    <!-- MODULE 5: COMBINED LONGITUDINAL PROFILE + CROSS-SECTION FIELD SHEET -->
     <!-- =================================================================== -->
     <section id="tab-ce321" class="tab-panel">
+      <!-- INPUT + LIVE FIELD BOOK TABLE (Matches Auto-Level Stadia Sheet) -->
       <div class="card">
         <div class="card-hdr">
-          <div class="card-title">📋 Module 5: CE321 Master Field Sheet (Stadia BS/FS &amp; 5-Point Cross-Sections)</div>
+          <div class="card-title">📋 Module 5: Combined Longitudinal Profile + Cross-Section (Auto-Level 3-Wire Stadia)</div>
           <div class="toolbar">
-            <button type="button" class="btn btn-teal" id="c_loadSlide42">Load CE321 Slide 41–43 Example</button>
-            <button type="button" class="btn btn-primary" id="c_loadBlank15">Load Blank 15m Field Sheet</button>
-            <button type="button" class="btn" id="c_sendLong">Send CL (Pt 3) → Module 2 Profile</button>
-            <button type="button" class="btn" id="c_addRow">+ Add Row</button>
+            <button type="button" class="btn btn-teal" id="c_loadSlide42">Load CE321 Slide 41–43 (3-Wire)</button>
+            <button type="button" class="btn btn-primary" id="c_loadBlank15">Load Blank 15m Sheet</button>
+            <button type="button" class="btn" id="c_addRow">+ Add Station</button>
+            <button type="button" class="btn" id="c_addTp">+ Add TP / TBM</button>
+            <button type="button" class="btn btn-danger" id="c_clear">Clear Table</button>
           </div>
         </div>
 
@@ -737,12 +788,22 @@ body {
             <input type="number" id="c_startRL" value="10.100" step="0.01" />
           </div>
           <div class="field">
-            <label for="c_closeRL">Ending TBM RL (m, optional)</label>
-            <input type="number" id="c_closeRL" value="9.940" step="0.01" placeholder="Known closing BM" />
+            <label for="c_closeRL">Ending TBM RL (m, optional for misclosure)</label>
+            <input type="number" id="c_closeRL" value="9.940" step="0.01" placeholder="Leave blank if open" />
           </div>
           <div class="field">
             <label for="c_offsets">5-Point Offsets (1, 2, 3[CL], 4, 5 in m)</label>
             <input type="text" id="c_offsets" value="-10, -5, 0, 5, 10" />
+          </div>
+          <div class="field">
+            <label for="c_clIdx">Longitudinal Profile Centerline Column</label>
+            <select id="c_clIdx">
+              <option value="0">Point 1 (Far Left)</option>
+              <option value="1">Point 2 (Mid Left)</option>
+              <option value="2" selected>Point 3 (Centerline — CL)</option>
+              <option value="3">Point 4 (Mid Right)</option>
+              <option value="4">Point 5 (Far Right)</option>
+            </select>
           </div>
         </div>
 
@@ -752,14 +813,14 @@ body {
           <table class="fb-table">
             <thead>
               <tr>
-                <th rowspan="2">Point ID</th>
+                <th rowspan="2">Point</th>
                 <th colspan="3">BS (Stadia / m)</th>
                 <th colspan="5">IS (Cross-Section Readings)</th>
                 <th colspan="3">FS (Stadia / m)</th>
                 <th rowspan="2">HI (m)</th>
-                <th rowspan="2">Dist (m)</th>
-                <th rowspan="2">Control Z</th>
+                <th rowspan="2">Z (Ctrl)</th>
                 <th colspan="5">RL (Reduced Level / m)</th>
+                <th rowspan="2">Dist. (m)</th>
                 <th rowspan="2">Remarks</th>
                 <th rowspan="2">×</th>
               </tr>
@@ -774,23 +835,92 @@ body {
           </table>
         </div>
 
-        <div style="margin-top:10px;">
+        <div class="wire-warn" id="c_wireWarn"></div>
+
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <button type="button" class="btn" data-toggle-steps="c_steps">📝 Show Calculation Steps</button>
+          <span style="font-size:11.5px;color:var(--text-muted);">Tip: Enter <strong>TOP, MID, BOT</strong> on TBM / TP rows — Stadia distance <code>D = 100×(TOP−BOT)</code> &amp; 3-wire check compute automatically!</span>
         </div>
         <div class="steps-panel" id="c_steps"></div>
       </div>
 
+      <!-- OUTPUT 1: HI & Z CONTROL CALCULATION TABLE (SLIDE 41 -> 42) -->
       <div class="card">
         <div class="card-hdr">
-          <div class="card-title">📊 Plotted Multi-Station Cross-Sections (CE321 Slide 43 Layout)</div>
-          <span style="font-size:11.5px;color:var(--text-muted);">Click <strong>Analyze →</strong> on any station to open it with full Cut/Fill design template in Module 3!</span>
+          <div class="card-title">🧮 Output 1: Calculate HI &amp; Z — Control Traverse &amp; Misclosure Adjustment (Slide 41–42)</div>
+          <span class="badge" id="c_hiBadge">3-Wire Stadia HI &amp; Z</span>
+        </div>
+        <div class="table-wrap">
+          <table class="fb-table">
+            <thead>
+              <tr>
+                <th>Point ID</th>
+                <th>BS (TOP / MID / BOT)</th>
+                <th>D_BS (m)</th>
+                <th>FS (TOP / MID / BOT)</th>
+                <th>D_FS (m)</th>
+                <th>Leg D / Cum. D</th>
+                <th>Unadj. Z</th>
+                <th>Unadj. HI</th>
+                <th>Corr. (m)</th>
+                <th>Adjusted Z</th>
+                <th>Adjusted HI</th>
+                <th>3-Wire Check</th>
+              </tr>
+            </thead>
+            <tbody id="c_ctrlTbody"></tbody>
+          </table>
+        </div>
+        <div id="c_checkBanner" class="check-banner"></div>
+      </div>
+
+      <!-- OUTPUT 2: LONGITUDINAL PROFILE PLOT DIRECTLY FROM CL (SLIDES 36–37) -->
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📈 Output 2: Longitudinal Profile Plot — Centerline (Slides 36–37)</div>
+          <div class="toolbar">
+            <button type="button" class="btn btn-sm" id="c_sendLong">Open in Module 2 →</button>
+            <button type="button" class="btn btn-sm" data-dl-svg="c_longChart">⬇ Download SVG</button>
+          </div>
+        </div>
+        <div class="param-bar" style="margin-bottom:12px;">
+          <label class="inline-check">
+            <input type="checkbox" id="c_useForm" checked />
+            Show Proposed Roadline / Formation Level
+          </label>
+          <div class="field" id="c_formStartWrap">
+            <label for="c_formStart">Formation Start RL (m)</label>
+            <input type="number" id="c_formStart" value="9.950" step="0.05" />
+          </div>
+          <div class="field" id="c_gradeWrap">
+            <label for="c_grade">Design Grade / Slope (%)</label>
+            <input type="number" id="c_grade" value="0.20" step="0.05" />
+          </div>
+          <div class="field">
+            <label for="c_exag">Vertical Exaggeration (Scale)</label>
+            <select id="c_exag">
+              <option value="1">1× (Natural 1:1)</option>
+              <option value="5">5× (H:V = 1:5)</option>
+              <option value="10" selected>10× (H:V = 1:10 — Standard)</option>
+              <option value="20">20× (H:V = 1:20 — High Relief)</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-box" id="c_longChart"></div>
+      </div>
+
+      <!-- OUTPUT 3: MULTI-STATION CROSS-SECTION PLOTS GRID (SLIDE 43) -->
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📊 Output 3: Plotted Cross-Sections at Every Station (Slide 43 Layout)</div>
+          <span style="font-size:11.5px;color:var(--text-muted);">Click <strong>Analyze →</strong> on any station to calculate road Cut/Fill area in Module 3!</span>
         </div>
         <div class="xs-grid" id="c_xsGrid"></div>
       </div>
     </section>
   </main>
 
-<script>
+  <script>
 /**
  * SurveyLab Studio — CE321 Civil Engineering Surveying Calculation Engine
  * Covers:
@@ -1365,8 +1495,8 @@ body {
   }
 
   // =========================================================================
-  // MODULE 5: CE321 MASTER FIELD SHEET (STADIA BS/FS + 5-POINT CROSS-SECTIONS)
-  // Matches exact CE321 Lecture Slides 41–43 & Blank Field Practice Table!
+  // MODULE 5: COMBINED LONGITUDINAL PROFILE + 5-POINT CROSS-SECTION SHEET
+  // Matches Auto-Level Stadia Field Book (TOP/MID/BOT) + CE321 Slides 36–43!
   // =========================================================================
   function solveCe321Sheet(cfg) {
     const startRL = Number.isFinite(Number(cfg.startRL)) ? Number(cfg.startRL) : 10.100;
@@ -1374,100 +1504,187 @@ body {
     const offsets = Array.isArray(cfg.offsets) && cfg.offsets.length === 5
       ? cfg.offsets.map(Number)
       : [-10, -5, 0, 5, 10];
+    const clIndex = Number.isInteger(cfg.clIndex) && cfg.clIndex >= 0 && cfg.clIndex <= 4 ? cfg.clIndex : 2;
+    const useFormation = Boolean(cfg.useFormation);
+    const formStartRLIn = numOrNull(cfg.formStartRL);
+    const gradePct = Number.isFinite(Number(cfg.gradePct)) ? Number(cfg.gradePct) : 0;
     const rowsIn = Array.isArray(cfg.rows) ? cfg.rows : [];
 
-    // Pass 1: Compute unadjusted HI & Z at control points (TBM/TP) and stadia distances
+    // Pass 1: Parse 3-wire Stadia (TOP/MID/BOT) + 5-point Cross-Section IS
+    const rows = rowsIn.map((r, idx) => {
+      const bsTop = numOrNull(r.bsTop), bsMidIn = numOrNull(r.bsMid), bsBot = numOrNull(r.bsBot);
+      const bsStadiaMid = (bsTop !== null && bsBot !== null) ? (bsTop + bsBot) / 2 : null;
+      const bsMid = bsMidIn !== null ? bsMidIn : bsStadiaMid;
+      const bsDist = (bsTop !== null && bsBot !== null) ? Math.abs(bsTop - bsBot) * 100 : null;
+      const bsWireErrMm = (bsMidIn !== null && bsStadiaMid !== null) ? Math.abs(bsMidIn - bsStadiaMid) * 1000 : null;
+      const bsWireOk = bsWireErrMm === null ? true : bsWireErrMm <= 3.0;
+
+      const fsTop = numOrNull(r.fsTop), fsMidIn = numOrNull(r.fsMid), fsBot = numOrNull(r.fsBot);
+      const fsStadiaMid = (fsTop !== null && fsBot !== null) ? (fsTop + fsBot) / 2 : null;
+      const fsMid = fsMidIn !== null ? fsMidIn : fsStadiaMid;
+      const fsDist = (fsTop !== null && fsBot !== null) ? Math.abs(fsTop - fsBot) * 100 : null;
+      const fsWireErrMm = (fsMidIn !== null && fsStadiaMid !== null) ? Math.abs(fsMidIn - fsStadiaMid) * 1000 : null;
+      const fsWireOk = fsWireErrMm === null ? true : fsWireErrMm <= 3.0;
+
+      const isArr = [numOrNull(r.is1), numOrNull(r.is2), numOrNull(r.is3), numOrNull(r.is4), numOrNull(r.is5)];
+      const distManual = numOrNull(r.dist);
+
+      return {
+        idx, pointId: String(r.pointId || `Pt ${idx + 1}`),
+        bsTop, bsMid, bsMidIn, bsMidAuto: (bsMidIn === null && bsStadiaMid !== null), bsBot, bsDist, bsWireErrMm, bsWireOk,
+        fsTop, fsMid, fsMidIn, fsMidAuto: (fsMidIn === null && fsStadiaMid !== null), fsBot, fsDist, fsWireErrMm, fsWireOk,
+        isArr, distManual, legDist: null, cumD: null, distDisplay: null,
+        remarks: String(r.remarks || ''),
+        unadjZ: null, corr: 0, adjZ: null, hiUnadj: null, hiAdj: null,
+        rlArr: [null, null, null, null, null],
+        isControl: false, setupNum: null, chainage: parseChainageStr(r.pointId)
+      };
+    });
+
+    // Pass 2: Unadjusted HI & Z + Stadia Leg & Cumulative Distances across setups
     let curHI = null;
     let curZ = startRL;
     let lastControlZ = startRL;
     let lastControlIdx = 0;
     let sumBS = 0, sumFS = 0;
-
-    const rows = rowsIn.map((r, idx) => {
-      const bsTop = numOrNull(r.bsTop), bsBot = numOrNull(r.bsBot);
-      const bsMid = numOrNull(r.bsMid) !== null ? numOrNull(r.bsMid) : (bsTop !== null && bsBot !== null ? (bsTop + bsBot) / 2 : null);
-      const fsTop = numOrNull(r.fsTop), fsBot = numOrNull(r.fsBot);
-      const fsMid = numOrNull(r.fsMid) !== null ? numOrNull(r.fsMid) : (fsTop !== null && fsBot !== null ? (fsTop + fsBot) / 2 : null);
-      const isArr = [numOrNull(r.is1), numOrNull(r.is2), numOrNull(r.is3), numOrNull(r.is4), numOrNull(r.is5)];
-      const stadiaDistBS = (bsTop !== null && bsBot !== null) ? Math.abs(bsTop - bsBot) * 100 : 0;
-      const stadiaDistFS = (fsTop !== null && fsBot !== null) ? Math.abs(fsTop - fsBot) * 100 : 0;
-      const distIn = numOrNull(r.dist);
-      const dist = distIn !== null ? distIn : (stadiaDistBS + stadiaDistFS > 0 ? stadiaDistBS + stadiaDistFS : null);
-      return {
-        idx, pointId: String(r.pointId || `Pt ${idx + 1}`),
-        bsTop, bsMid, bsBot, fsTop, fsMid, fsBot,
-        isArr, dist, remarks: String(r.remarks || ''),
-        unadjZ: null, adjZ: null, hiUnadj: null, hiAdj: null,
-        rlArr: [null, null, null, null, null],
-        isControl: false, chainage: parseChainageStr(r.pointId)
-      };
-    });
-
-    // Identify control rows (first row + any row with FS or BS)
+    let sumBSClosed = 0, sumFSClosed = 0;
+    let pendingBs = null;
+    let activeSetupBsDist = null;
     let cumD = 0;
+    let setupCounter = 0;
+    const wireWarnings = [];
+
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
+      if (!r.bsWireOk) wireWarnings.push(`${r.pointId} BS: MID (${fmt(r.bsMidIn)}) differs from (TOP+BOT)/2 by ${fmt(r.bsWireErrMm, 1)} mm`);
+      if (!r.fsWireOk) wireWarnings.push(`${r.pointId} FS: MID (${fmt(r.fsMidIn)}) differs from (TOP+BOT)/2 by ${fmt(r.fsWireErrMm, 1)} mm`);
+
       if (i === 0) {
         r.isControl = true;
         r.unadjZ = startRL;
         curZ = startRL;
+        r.cumD = 0;
+        r.distDisplay = r.bsDist !== null ? r.bsDist : (r.distManual !== null ? r.distManual : null);
         if (r.bsMid !== null) {
+          setupCounter++;
+          r.setupNum = setupCounter;
           sumBS += r.bsMid;
+          pendingBs = r.bsMid;
           curHI = curZ + r.bsMid;
           r.hiUnadj = curHI;
+          activeSetupBsDist = r.bsDist;
         }
-        r.cumD = 0;
       } else {
         if (r.fsMid !== null && curHI !== null) {
           r.isControl = true;
           sumFS += r.fsMid;
+          sumFSClosed += r.fsMid;
+          if (pendingBs !== null) { sumBSClosed += pendingBs; pendingBs = null; }
           r.unadjZ = curHI - r.fsMid;
           curZ = r.unadjZ;
           lastControlZ = curZ;
           lastControlIdx = i;
-          if (r.dist !== null) cumD = r.dist > cumD ? r.dist : (cumD + r.dist);
-          else cumD += 100;
+
+          // Leg distance from previous setup BS stadia + current FS stadia (or manual Dist override)
+          const stadiaLeg = (activeSetupBsDist !== null || r.fsDist !== null)
+            ? (activeSetupBsDist || 0) + (r.fsDist || 0)
+            : null;
+          if (r.distManual !== null) {
+            // If manual value is larger than current cumD and looks cumulative (e.g. 80 -> 210), treat as cumulative
+            if (r.distManual > cumD && cumD > 0) {
+              r.legDist = r.distManual - cumD;
+              cumD = r.distManual;
+            } else {
+              r.legDist = r.distManual;
+              cumD += r.distManual;
+            }
+            r.distDisplay = r.distManual;
+          } else if (stadiaLeg !== null && stadiaLeg > 0) {
+            r.legDist = stadiaLeg;
+            cumD += stadiaLeg;
+            r.distDisplay = stadiaLeg;
+          } else {
+            r.legDist = 100;
+            cumD += 100;
+            r.distDisplay = null;
+          }
           r.cumD = cumD;
+
           if (r.bsMid !== null) {
+            setupCounter++;
+            r.setupNum = setupCounter;
             sumBS += r.bsMid;
+            pendingBs = r.bsMid;
             curHI = curZ + r.bsMid;
             r.hiUnadj = curHI;
+            activeSetupBsDist = r.bsDist;
+          } else {
+            activeSetupBsDist = null;
           }
         } else if (r.bsMid !== null) {
           r.isControl = true;
+          setupCounter++;
+          r.setupNum = setupCounter;
           sumBS += r.bsMid;
+          pendingBs = r.bsMid;
           r.unadjZ = curZ;
           curHI = curZ + r.bsMid;
           r.hiUnadj = curHI;
           r.cumD = cumD;
+          activeSetupBsDist = r.bsDist;
+          r.distDisplay = r.bsDist !== null ? r.bsDist : r.distManual;
         }
       }
     }
 
-    // Pass 2: Misclosure adjustment proportional to cumulative distance (matches Slide 41 -> Slide 42!)
+    // Arithmetic Check on Control Traverse (Start BM -> Last FS Control Point)
+    const bsMinusFs = sumBSClosed - sumFSClosed;
+    const lastMinusFirst = lastControlZ - startRL;
+    const arithOk = Math.abs(bsMinusFs - lastMinusFirst) < 1e-6;
+
+    // Pass 3: Misclosure adjustment proportional to cumulative distance (Slide 41 -> Slide 42)
     let misclosure = null;
+    const totalControlD = lastControlIdx > 0 ? (rows[lastControlIdx].cumD || 1) : 0;
     if (closeRL !== null && lastControlIdx > 0) {
       misclosure = lastControlZ - closeRL;
-      const totalControlD = rows[lastControlIdx].cumD || 1;
       for (const r of rows) {
         if (r.isControl && r.unadjZ !== null) {
           const frac = (r.cumD || 0) / totalControlD;
-          r.adjZ = r.unadjZ - misclosure * frac;
+          r.corr = -misclosure * frac;
+          r.adjZ = r.unadjZ + r.corr;
           if (r.bsMid !== null) r.hiAdj = r.adjZ + r.bsMid;
         }
       }
     } else {
       for (const r of rows) {
-        if (r.isControl) { r.adjZ = r.unadjZ; r.hiAdj = r.hiUnadj; }
+        if (r.isControl) { r.corr = 0; r.adjZ = r.unadjZ; r.hiAdj = r.hiUnadj; }
       }
     }
 
-    // Pass 3: Compute all 5 Cross-Section RLs (RL_k = Active Adjusted HI - IS_k)
+    // Pass 4: Compute all 5 Cross-Section RLs (RL_k = Active Adjusted HI - IS_k)
     let activeHI = null;
+    let activeSetup = 1;
     const crossSections = [];
     const centerlineProfile = [];
+    const controlRows = [];
+    const setupMarkers = [];
+
     for (const r of rows) {
-      if (r.hiAdj !== null) activeHI = r.hiAdj;
+      if (r.isControl) {
+        controlRows.push(r);
+        if (r.hiAdj !== null) {
+          activeHI = r.hiAdj;
+          activeSetup = r.setupNum || activeSetup;
+          setupMarkers.push({
+            pointId: r.pointId,
+            setupNum: activeSetup,
+            hi: r.hiAdj,
+            z: r.adjZ,
+            cumD: r.cumD,
+            afterChainage: centerlineProfile.length > 0 ? centerlineProfile[centerlineProfile.length - 1].chainage : null
+          });
+        }
+      }
       const hasIS = r.isArr.some(v => v !== null);
       if (hasIS && activeHI !== null) {
         r.rlArr = r.isArr.map(v => v !== null ? activeHI - v : null);
@@ -1475,37 +1692,131 @@ body {
           pointId: r.pointId,
           chainage: r.chainage,
           hi: activeHI,
+          setupNum: activeSetup,
           offsets,
           isArr: r.isArr,
           rlArr: r.rlArr
         });
-        if (r.rlArr[2] !== null && r.chainage !== null) {
-          centerlineProfile.push({ station: r.pointId, chainage: r.chainage, rl: r.rlArr[2] });
+        const clVal = r.rlArr[clIndex];
+        if (clVal !== null) {
+          const autoCh = r.chainage !== null ? r.chainage : (centerlineProfile.length * 15);
+          centerlineProfile.push({
+            station: r.pointId,
+            chainage: autoCh,
+            groundRL: clVal,
+            rl: clVal,
+            setupNum: activeSetup,
+            hi: activeHI
+          });
         }
       }
     }
 
+    // Pass 5: Build Inline Longitudinal Profile Dataset (with optional Roadline / Formation Level)
+    const firstCLCh = centerlineProfile.length > 0 ? centerlineProfile[0].chainage : 0;
+    const effFormStart = formStartRLIn !== null ? formStartRLIn : (centerlineProfile.length > 0 ? centerlineProfile[0].groundRL : startRL);
+    let maxCut = 0, maxFill = 0;
+    const profilePoints = centerlineProfile.map(p => {
+      const formRL = useFormation ? (effFormStart + (gradePct / 100) * (p.chainage - firstCLCh)) : p.groundRL;
+      const diff = useFormation ? (p.groundRL - formRL) : 0;
+      const cut = diff > 0 ? diff : 0;
+      const fill = diff < 0 ? -diff : 0;
+      if (cut > maxCut) maxCut = cut;
+      if (fill > maxFill) maxFill = fill;
+      return {
+        station: p.station,
+        chainage: p.chainage,
+        groundRL: p.groundRL,
+        formRL,
+        diff,
+        cut,
+        fill,
+        setupNum: p.setupNum,
+        hi: p.hi
+      };
+    });
+
+    const totalProfileLen = profilePoints.length > 1
+      ? profilePoints[profilePoints.length - 1].chainage - profilePoints[0].chainage
+      : 0;
+    const longProfileRes = {
+      profilePoints,
+      useFormation,
+      formStartRL: effFormStart,
+      gradePct,
+      totalLength: totalProfileLen,
+      maxCut,
+      maxFill,
+      setupMarkers,
+      clLabel: `Pt ${clIndex + 1} (${offsets[clIndex] === 0 ? 'CL' : offsets[clIndex] + 'm'})`
+    };
+
     const steps = [
       {
-        title: 'Step 1 — Control Point HI & Z (Height of Instrument Method)',
+        title: 'Step 1 — 3-Wire Stadia Readings & Setup Sight Distances (TOP / MID / BOT)',
         formulas: [
-          `Start TBM: HI = Z + BS = ${fmt(startRL)} + ${fmt(rows[0]?.bsMid)} = ${fmt(rows[0]?.hiUnadj)} m`,
-          `At Turning Points / Ending TBM: Z = Previous HI − FS | New HI = Z + BS`,
-          ...(misclosure !== null
-            ? [`Misclosure = ${fmt(lastControlZ)} − ${fmt(closeRL)} = ${fmtSigned(misclosure)} m (${fmtSigned(misclosure * 1000, 1)} mm) → Distributed proportionally by distance D!`]
-            : ['No Closing BM entered — using unadjusted HI values directly.'])
+          `Stadia Distance Formula: D_sight = 100 × (TOP − BOT)  |  3-Wire Check: MID ≈ (TOP + BOT) / 2`,
+          ...controlRows.map(c => {
+            const parts = [];
+            if (c.bsMid !== null) parts.push(`BS = ${fmt(c.bsMid)}${c.bsDist !== null ? ` (D_BS = ${fmt(c.bsDist, 1)} m)` : ''}`);
+            if (c.fsMid !== null) parts.push(`FS = ${fmt(c.fsMid)}${c.fsDist !== null ? ` (D_FS = ${fmt(c.fsDist, 1)} m)` : ''}`);
+            if (c.legDist !== null) parts.push(`Leg D = ${fmt(c.legDist, 1)} m (Cum D = ${fmt(c.cumD, 1)} m)`);
+            return `${c.pointId}: ${parts.join(' | ')}`;
+          })
         ]
       },
       {
-        title: 'Step 2 — 5-Point Cross-Section Elevations (RL₁ to RL₅)',
+        title: 'Step 2 — Calculate HI & Z (Unadjusted Control Traverse — Slide 41)',
         formulas: [
-          `For each station row: RL_k = Adjusted HI − IS_k  (k = 1, 2, 3 [CL], 4, 5)`,
-          `Computed ${crossSections.length} complete 5-point cross-sections (${crossSections.length * 5} ground elevations).`
+          ...controlRows.map(c => {
+            const eqs = [];
+            if (c.idx === 0) eqs.push(`Z(${c.pointId}) = ${fmt(c.unadjZ)} m (Known Start TBM)`);
+            else if (c.fsMid !== null) eqs.push(`Z(${c.pointId}) = Prev HI − FS = ${fmt(c.unadjZ + c.fsMid)} − ${fmt(c.fsMid)} = ${fmt(c.unadjZ)} m`);
+            if (c.hiUnadj !== null) eqs.push(`HI(${c.pointId}) = ${fmt(c.unadjZ)} + ${fmt(c.bsMid)} = ${fmt(c.hiUnadj)} m`);
+            return eqs.join('  →  ');
+          }),
+          `Arithmetic Check: ΣBS − ΣFS = ${fmt(sumBSClosed)} − ${fmt(sumFSClosed)} = ${fmtSigned(bsMinusFs)} m  |  Last Z − First Z = ${fmt(lastControlZ)} − ${fmt(startRL)} = ${fmtSigned(lastMinusFirst)} m (${arithOk ? 'PASS' : 'CHECK'})`
+        ]
+      },
+      {
+        title: 'Step 3 — Misclosure & Proportional Distance Adjustment (Slide 41 → Slide 42)',
+        formulas: misclosure !== null
+          ? [
+              `Misclosure e = Computed Ending Z − Known Ending Z = ${fmt(lastControlZ)} − ${fmt(closeRL)} = ${fmtSigned(misclosure)} m (${fmtSigned(misclosure * 1000, 1)} mm)`,
+              `Proportional Correction: Corr_i = −e × (D_i / D_total),  where D_total = ${fmt(totalControlD, 1)} m`,
+              ...controlRows.filter(c => c.idx > 0).map(c =>
+                `${c.pointId} (D = ${fmt(c.cumD, 1)} m): Corr = ${fmtSigned(c.corr, 4)} m → Z_adj = ${fmt(c.adjZ)} m${c.hiAdj !== null ? ` | HI_adj = ${fmt(c.hiAdj)} m` : ''}`
+              )
+            ]
+          : ['No Ending TBM RL entered — using unadjusted HI & Z values directly.']
+      },
+      {
+        title: 'Step 4 — Calculate 5-Point Cross-Section Elevations (RL₁ to RL₅ — Slide 42)',
+        formulas: [
+          `At each station: RL_k = Active Adjusted HI − IS_k   (k = 1, 2, 3 [CL], 4, 5)`,
+          ...crossSections.slice(0, 5).map(cs =>
+            `${cs.pointId} (HI = ${fmt(cs.hi)}): RL = [${cs.rlArr.map(v => v !== null ? fmt(v) : '—').join(', ')}]`
+          ),
+          `Total computed: ${crossSections.length} stations (${crossSections.length * 5} cross-section ground points).`
+        ]
+      },
+      {
+        title: 'Step 5 — Longitudinal Profile along Centerline (Slides 36–37)',
+        formulas: [
+          `Centerline taken from Cross-Section Point ${clIndex + 1} (Offset ${offsets[clIndex]} m) across ${profilePoints.length} stations (Total Length = ${fmt(totalProfileLen, 1)} m).`,
+          useFormation
+            ? `Proposed Formation (Roadline): Start RL = ${fmt(effFormStart)} m, Grade = ${fmtSigned(gradePct, 2)}% → Max Cut = ${fmt(maxCut)} m, Max Fill = ${fmt(maxFill)} m.`
+            : `Plotting Existing Ground Longitudinal Profile (enable "Show Proposed Formation / Roadline" above to overlay Cut & Fill).`
         ]
       }
     ];
 
-    return { startRL, closeRL, offsets, rows, misclosure, lastControlZ, sumBS, sumFS, crossSections, centerlineProfile, steps };
+    return {
+      startRL, closeRL, offsets, clIndex, rows, controlRows,
+      misclosure, lastControlZ, totalControlD,
+      sumBS, sumFS, sumBSClosed, sumFSClosed, bsMinusFs, lastMinusFirst, arithOk,
+      wireWarnings, crossSections, centerlineProfile, longProfileRes, steps
+    };
   }
 
   function parseChainageStr(str) {
@@ -1597,18 +1908,21 @@ body {
       startRL: 10.100,
       closingRL: 9.940,
       offsets: [-10, -5, 0, 5, 10],
+      useFormation: true,
+      formStartRL: 9.950,
+      gradePct: 0.20,
       rows: [
-        { pointId: 'TBM1', bsMid: 1.512, remarks: 'Starting Datum (10.100)' },
+        { pointId: 'TBM1', bsTop: 1.712, bsMid: 1.512, bsBot: 1.312, remarks: 'Starting Datum (10.100)' },
         { pointId: '0+000', is1: 1.325, is2: 1.455, is3: 1.651, is4: 1.460, is5: 1.344 },
         { pointId: '0+025', is1: 1.266, is2: 1.554, is3: 1.685, is4: 1.485, is5: 1.455 },
         { pointId: '0+050', is1: 1.405, is2: 1.388, is3: 1.755, is4: 1.505, is5: 1.255 },
         { pointId: '0+075', is1: 1.400, is2: 1.350, is3: 1.225, is4: 1.540, is5: 1.555 },
-        { pointId: 'TP1', bsMid: 1.410, fsMid: 1.525, dist: 80, remarks: 'Change Point' },
+        { pointId: 'TP1', bsTop: 1.735, bsMid: 1.410, bsBot: 1.085, fsTop: 1.725, fsMid: 1.525, fsBot: 1.325, remarks: 'Change Point (Stadia D = 80m)' },
         { pointId: '0+100', is1: 1.475, is2: 1.605, is3: 1.801, is4: 1.610, is5: 1.494 },
         { pointId: '0+125', is1: 1.466, is2: 1.754, is3: 1.885, is4: 1.685, is5: 1.655 },
         { pointId: '0+150', is1: 1.505, is2: 1.488, is3: 1.855, is4: 1.605, is5: 1.355 },
         { pointId: '0+175', is1: 1.520, is2: 1.470, is3: 1.345, is4: 1.660, is5: 1.675 },
-        { pointId: 'TBM2', bsMid: 1.540, fsMid: 1.555, dist: 210, remarks: 'Ending Datum (9.940)' },
+        { pointId: 'TBM2', bsTop: 1.740, bsMid: 1.540, bsBot: 1.340, fsTop: 1.880, fsMid: 1.555, fsBot: 1.230, remarks: 'Ending Datum (9.940 · Cum D = 210m)' },
         { pointId: '0+200', is1: 1.626, is2: 2.154, is3: 1.285, is4: 1.535, is5: 1.594 },
         { pointId: '0+225', is1: 1.665, is2: 1.888, is3: 1.255, is4: 1.455, is5: 1.755 },
         { pointId: '0+250', is1: 1.680, is2: 1.870, is3: 0.745, is4: 1.510, is5: 1.455 }
@@ -1618,6 +1932,9 @@ body {
       startRL: 10.000,
       closingRL: '',
       offsets: [-10, -5, 0, 5, 10],
+      useFormation: false,
+      formStartRL: 10.000,
+      gradePct: 0,
       rows: [
         { pointId: 'TBM', remarks: 'Start BM' },
         { pointId: '0+000' }, { pointId: '0+015' }, { pointId: '0+030' },
@@ -1643,7 +1960,7 @@ body {
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script>
+  <script>
 /**
  * SurveyLab Studio — Civil Engineering SVG Diagrams & Profiles
  * Publication-quality light-mode engineering charts (also crisp in print/PDF!).
@@ -2034,17 +2351,181 @@ body {
   }
 
   // =========================================================================
-  // 5. MODULE 5 — CE321 MULTI-STATION CROSS-SECTION GRID (Matches Slide 43!)
+  // 5A. MODULE 5 — COMBINED LONGITUDINAL PROFILE (Slides 36–37, from CL Pt 3)
+  // =========================================================================
+  function renderCe321LongProfileSvg(ceRes, vertExag) {
+    const lp = ceRes && ceRes.longProfileRes;
+    const pts = (lp && lp.profilePoints) || [];
+    if (pts.length < 2) {
+      return '<div class="empty-chart">Enter TBM BS (TOP/MID/BOT) and at least 2 station rows with IS 3 (Centerline) readings to plot the Longitudinal Profile.</div>';
+    }
+
+    const exag = Number(vertExag) || 10;
+    const useForm = Boolean(lp.useFormation);
+    const W = 900;
+    const plotH = Math.min(340, Math.max(195, 170 + exag * 8));
+    const padL = 126, padR = 44, padT = 62;
+    const bandGap = 8;
+    const rowH = 23;
+    const nBandRows = useForm ? 4 : 2;
+    const bandH = rowH * nBandRows + 6;
+    const H = padT + plotH + bandGap + bandH + 24;
+    const plotW = W - padL - padR;
+
+    const minX = pts[0].chainage, maxX = pts[pts.length - 1].chainage;
+    const spanX = Math.max(maxX - minX, 1);
+
+    const allY = [];
+    for (const p of pts) {
+      allY.push(p.groundRL);
+      if (useForm) allY.push(p.formRL);
+    }
+    let minY = Math.min(...allY), maxY = Math.max(...allY);
+    const rawSpanY = Math.max(maxY - minY, 0.35);
+    const padFactor = exag >= 20 ? 0.14 : (exag >= 10 ? 0.25 : (exag >= 5 ? 0.45 : 0.9));
+    minY = Math.floor((minY - rawSpanY * padFactor) * 4) / 4;
+    maxY = Math.ceil((maxY + rawSpanY * padFactor) * 4) / 4;
+    const spanY = Math.max(maxY - minY, 0.5);
+
+    const toX = ch => padL + 18 + ((ch - minX) / spanX) * (plotW - 26);
+    const toY = el => padT + plotH - ((el - minY) / spanY) * plotH;
+    const yAxisBot = padT + plotH;
+
+    // Group contiguous setups (L1, L2, L3...) to show instrument setup spans (Slide 37)
+    let setupBandsSvg = '';
+    const setupPalette = ['rgba(14,165,233,0.06)', 'rgba(16,185,129,0.06)', 'rgba(245,158,11,0.06)', 'rgba(139,92,246,0.06)'];
+    let segStart = 0;
+    for (let i = 0; i <= pts.length; i++) {
+      if (i === pts.length || pts[i].setupNum !== pts[segStart].setupNum) {
+        const x1 = segStart === 0 ? padL : (toX(pts[segStart - 1].chainage) + toX(pts[segStart].chainage)) / 2;
+        const x2 = i === pts.length ? (W - padR) : (toX(pts[i - 1].chainage) + toX(pts[i].chainage)) / 2;
+        const sNum = pts[segStart].setupNum || 1;
+        const bg = setupPalette[(sNum - 1) % setupPalette.length];
+        setupBandsSvg += `<rect x="${x1.toFixed(1)}" y="${padT}" width="${Math.max(0, x2 - x1).toFixed(1)}" height="${plotH}" fill="${bg}"/>`;
+        if (segStart > 0) {
+          setupBandsSvg += `<line x1="${x1.toFixed(1)}" y1="${padT}" x2="${x1.toFixed(1)}" y2="${yAxisBot}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4,3"/>`;
+        }
+        const midX = (x1 + x2) / 2;
+        setupBandsSvg += `<text x="${midX.toFixed(1)}" y="${padT + 13}" text-anchor="middle" fill="#0f766e" font-size="9.5" font-weight="700">Setup L${sNum} (HI ${fmt(pts[segStart].hi, 3)})</text>`;
+        segStart = i;
+      }
+    }
+
+    // Horizontal gridlines
+    let gridSvg = '';
+    const nYTicks = 5;
+    for (let i = 0; i <= nYTicks; i++) {
+      const val = minY + (i / nYTicks) * spanY;
+      const yy = toY(val);
+      gridSvg += `<line x1="${padL}" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+      gridSvg += `<text x="${padL - 10}" y="${(i === 0 ? yy - 2 : yy + 4).toFixed(1)}" text-anchor="end" fill="#475569" font-size="10.5">${fmt(val, 2)}</text>`;
+    }
+
+    // Cut & Fill shading (when formation line enabled) or soft terrain fill (when ground-only)
+    let shadeSvg = '';
+    if (useForm) {
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        if (a.diff * b.diff >= 0) {
+          const isCut = (a.diff + b.diff) >= 0;
+          const fill = isCut ? 'rgba(239,68,68,0.22)' : 'rgba(14,165,233,0.22)';
+          const poly = `${toX(a.chainage).toFixed(1)},${toY(a.groundRL).toFixed(1)} ${toX(b.chainage).toFixed(1)},${toY(b.groundRL).toFixed(1)} ${toX(b.chainage).toFixed(1)},${toY(b.formRL).toFixed(1)} ${toX(a.chainage).toFixed(1)},${toY(a.formRL).toFixed(1)}`;
+          shadeSvg += `<polygon points="${poly}" fill="${fill}"/>`;
+        } else {
+          const t = Math.abs(a.diff) / (Math.abs(a.diff) + Math.abs(b.diff));
+          const xm = a.chainage + t * (b.chainage - a.chainage);
+          const ym = a.groundRL + t * (b.groundRL - a.groundRL);
+          const fill1 = a.diff > 0 ? 'rgba(239,68,68,0.22)' : 'rgba(14,165,233,0.22)';
+          const fill2 = b.diff > 0 ? 'rgba(239,68,68,0.22)' : 'rgba(14,165,233,0.22)';
+          shadeSvg += `<polygon points="${toX(a.chainage).toFixed(1)},${toY(a.groundRL).toFixed(1)} ${toX(xm).toFixed(1)},${toY(ym).toFixed(1)} ${toX(a.chainage).toFixed(1)},${toY(a.formRL).toFixed(1)}" fill="${fill1}"/>`;
+          shadeSvg += `<polygon points="${toX(xm).toFixed(1)},${toY(ym).toFixed(1)} ${toX(b.chainage).toFixed(1)},${toY(b.groundRL).toFixed(1)} ${toX(b.chainage).toFixed(1)},${toY(b.formRL).toFixed(1)}" fill="${fill2}"/>`;
+        }
+      }
+    } else {
+      const gPts = pts.map(p => `${toX(p.chainage).toFixed(1)},${toY(p.groundRL).toFixed(1)}`).join(' ');
+      shadeSvg += `<polygon points="${toX(pts[0].chainage).toFixed(1)},${yAxisBot} ${gPts} ${toX(pts[pts.length - 1].chainage).toFixed(1)},${yAxisBot}" fill="rgba(15,118,110,0.12)"/>`;
+    }
+
+    const gLine = pts.map(p => `${toX(p.chainage).toFixed(1)},${toY(p.groundRL).toFixed(1)}`).join(' ');
+    const fLine = useForm ? pts.map(p => `${toX(p.chainage).toFixed(1)},${toY(p.formRL).toFixed(1)}`).join(' ') : '';
+
+    // Engineering Data Band directly below the chart
+    const yBand = yAxisBot + bandGap;
+    const colStart = padL - 12;
+    let bandSvg = `<rect x="8" y="${yBand}" width="${W - padR - 8}" height="${rowH * nBandRows}" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.2"/>`;
+    for (let r = 1; r < nBandRows; r++) {
+      bandSvg += `<line x1="8" y1="${yBand + rowH * r}" x2="${W - padR}" y2="${yBand + rowH * r}" stroke="#cbd5e1" stroke-width="1"/>`;
+    }
+    bandSvg += `<line x1="${colStart}" y1="${yBand}" x2="${colStart}" y2="${yBand + rowH * nBandRows}" stroke="#94a3b8" stroke-width="1.2"/>`;
+    bandSvg += `<text x="14" y="${yBand + 15}" fill="#0f172a" font-size="10" font-weight="700">Station</text>`;
+    bandSvg += `<text x="14" y="${yBand + rowH + 15}" fill="#1e293b" font-size="10" font-weight="700">Ground RL (CL)</text>`;
+    if (useForm) {
+      bandSvg += `<text x="14" y="${yBand + rowH * 2 + 15}" fill="#dc2626" font-size="10" font-weight="700">Formation RL</text>`;
+      bandSvg += `<text x="14" y="${yBand + rowH * 3 + 15}" fill="#0369a1" font-size="10" font-weight="700">Cut(+)/Fill(−)</text>`;
+    }
+
+    let dropSvg = '';
+    const fontSz = pts.length > 10 ? 8.8 : 9.8;
+    const skipStep = pts.length > 14 ? 2 : 1;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      const xx = toX(p.chainage);
+      const topY = useForm ? toY(Math.max(p.groundRL, p.formRL)) : toY(p.groundRL);
+      dropSvg += `<line x1="${xx.toFixed(1)}" y1="${topY.toFixed(1)}" x2="${xx.toFixed(1)}" y2="${yBand}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3"/>`;
+      dropSvg += `<circle cx="${xx.toFixed(1)}" cy="${toY(p.groundRL).toFixed(1)}" r="3.8" fill="#0f172a" stroke="#fff" stroke-width="1.2"/>`;
+      if (useForm) {
+        dropSvg += `<circle cx="${xx.toFixed(1)}" cy="${toY(p.formRL).toFixed(1)}" r="3.1" fill="#dc2626" stroke="#fff" stroke-width="1"/>`;
+      }
+      if (i % skipStep === 0 || i === pts.length - 1) {
+        bandSvg += `<line x1="${xx.toFixed(1)}" y1="${yBand}" x2="${xx.toFixed(1)}" y2="${yBand + rowH * nBandRows}" stroke="#e2e8f0" stroke-width="1"/>`;
+        bandSvg += `<text x="${xx.toFixed(1)}" y="${yBand + 15}" text-anchor="middle" fill="#0f172a" font-size="${fontSz}" font-weight="700">${esc(p.station)}</text>`;
+        bandSvg += `<text x="${xx.toFixed(1)}" y="${yBand + rowH + 15}" text-anchor="middle" fill="#334155" font-size="${fontSz}">${fmt(p.groundRL, 3)}</text>`;
+        if (useForm) {
+          const cfTxt = p.diff >= 0 ? `+${fmt(p.cut, 2)}` : `−${fmt(p.fill, 2)}`;
+          const cfCol = p.diff >= 0 ? '#dc2626' : '#0284c7';
+          bandSvg += `<text x="${xx.toFixed(1)}" y="${yBand + rowH * 2 + 15}" text-anchor="middle" fill="#dc2626" font-size="${fontSz}">${fmt(p.formRL, 3)}</text>`;
+          bandSvg += `<text x="${xx.toFixed(1)}" y="${yBand + rowH * 3 + 15}" text-anchor="middle" fill="${cfCol}" font-size="${fontSz}" font-weight="700">${cfTxt}</text>`;
+        }
+      }
+    }
+
+    const titleText = useForm
+      ? `Longitudinal Profile — Centerline ${lp.clLabel} vs. Proposed Formation (Grade: ${lp.gradePct >= 0 ? '+' : ''}${fmt(lp.gradePct, 2)}%)`
+      : `Longitudinal Profile — Existing Ground along Centerline ${lp.clLabel} (${pts.length} Stations · ${fmt(lp.totalLength, 1)} m)`;
+    const legendText = useForm
+      ? 'Solid Black = Existing Ground (CL) · Dashed Red = Proposed Roadline/Formation · Red Shade = CUT · Blue Shade = FILL'
+      : 'Solid Black = Existing Ground Terrain (CL Pt 3) · Shaded Columns = Auto-Level Instrument Setups (L1, L2, ...)';
+
+    return `<svg viewBox="0 0 ${W} ${H}" class="survey-svg" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
+      <text x="${W / 2}" y="20" text-anchor="middle" fill="#0f172a" font-size="13.5" font-weight="800">${esc(titleText)}</text>
+      <text x="${W / 2}" y="38" text-anchor="middle" fill="#0284c7" font-size="11.2" font-weight="700">Vertical Exaggeration: ${exag}× (H:V = 1:${exag}) · Datum Elevation: ${fmt(minY, 2)} m · Length: ${fmt(lp.totalLength, 1)} m</text>
+      <text x="20" y="${padT + plotH / 2}" text-anchor="middle" fill="#475569" font-size="11" font-weight="700" transform="rotate(-90 20 ${padT + plotH / 2})">Elevation (m)</text>
+      ${setupBandsSvg}
+      ${gridSvg}
+      ${dropSvg}
+      ${shadeSvg}
+      <polyline points="${gLine}" fill="none" stroke="#0f172a" stroke-width="2.6"/>
+      ${useForm ? `<polyline points="${fLine}" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="7,4"/>` : ''}
+      <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${yAxisBot}" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="${padL}" y1="${yAxisBot}" x2="${W - padR}" y2="${yAxisBot}" stroke="#64748b" stroke-width="1.4"/>
+      ${bandSvg}
+      <text x="${W / 2}" y="${H - 6}" text-anchor="middle" fill="#64748b" font-size="10.2">${esc(legendText)}</text>
+    </svg>`;
+  }
+
+  // =========================================================================
+  // 5B. MODULE 5 — MULTI-STATION CROSS-SECTION GRID (Exact Slide 43 Layout!)
   // =========================================================================
   function renderCe321GridHtml(res) {
     const secs = res.crossSections || [];
-    if (secs.length === 0) return '<div class="empty-chart">Enter TBM BS &amp; Cross-Section IS 1–5 readings to generate station plots.</div>';
+    if (secs.length === 0) return '<div class="empty-chart">Enter TBM BS (TOP/MID/BOT) &amp; Cross-Section IS 1–5 readings to generate station plots.</div>';
 
     return secs.map(cs => {
       const valid = cs.rlArr.map((v, idx) => ({ idx: idx + 1, off: cs.offsets[idx], rl: v })).filter(p => p.rl !== null);
       if (valid.length < 2) return '';
-      const W = 250, H = 148;
-      const padL = 44, padR = 14, padT = 22, padB = 34;
+      const W = 264, H = 132;
+      const padL = 46, padR = 14, padT = 16, padB = 22;
       const pW = W - padL - padR, pH = H - padT - padB;
       const ys = valid.map(p => p.rl);
       let minY = Math.floor((Math.min(...ys) - 0.15) * 4) / 4;
@@ -2064,23 +2545,35 @@ body {
       }
       let dots = '';
       for (const p of valid) {
-        dots += `<circle cx="${toX(p.idx).toFixed(1)}" cy="${toY(p.rl).toFixed(1)}" r="3.2" fill="#0284c7" stroke="#fff" stroke-width="1"/>`;
-        dots += `<text x="${toX(p.idx).toFixed(1)}" y="${H - 18}" text-anchor="middle" fill="#334155" font-size="9" font-weight="700">${p.idx}</text>`;
-        dots += `<text x="${toX(p.idx).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#0369a1" font-size="8.2">${fmt(p.rl, 2)}</text>`;
+        dots += `<circle cx="${toX(p.idx).toFixed(1)}" cy="${toY(p.rl).toFixed(1)}" r="3.4" fill="${p.idx === 3 ? '#0f766e' : '#0284c7'}" stroke="#fff" stroke-width="1.1"/>`;
+        dots += `<text x="${toX(p.idx).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#334155" font-size="9" font-weight="700">${p.idx}${p.idx === 3 ? ' (CL)' : ''}</text>`;
       }
+
+      const tblCells = cs.rlArr.map((v, k) => `<td class="${k === 2 ? 'cl-cell' : ''}">${v !== null ? fmt(v, 3) : '—'}</td>`).join('');
+      const offCells = cs.offsets.map((o, k) => `<td class="${k === 2 ? 'cl-cell' : ''}">${o > 0 ? '+' + o : o}m</td>`).join('');
 
       return `<div class="xs-mini-card">
         <div class="xs-mini-hdr">
-          <strong>${esc(cs.pointId)}</strong>
+          <div>
+            <strong>${esc(cs.pointId)}</strong>
+            <span class="xs-setup-tag">L${cs.setupNum || 1} · HI ${fmt(cs.hi, 3)}</span>
+          </div>
           <button type="button" class="btn-mini-link" data-send-xs="${esc(cs.pointId)}">Analyze →</button>
         </div>
         <svg viewBox="0 0 ${W} ${H}" class="survey-svg" xmlns="http://www.w3.org/2000/svg">
           <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
           ${grid}
-          <line x1="${toX(3).toFixed(1)}" y1="${padT}" x2="${toX(3).toFixed(1)}" y2="${padT + pH}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,2"/>
-          <polyline points="${linePts}" fill="none" stroke="#0284c7" stroke-width="2.4"/>
+          <line x1="${toX(3).toFixed(1)}" y1="${padT}" x2="${toX(3).toFixed(1)}" y2="${padT + pH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>
+          <polyline points="${linePts}" fill="none" stroke="#0284c7" stroke-width="2.5"/>
           ${dots}
         </svg>
+        <table class="xs-mini-tbl">
+          <thead><tr><th>Pt</th><th>1</th><th>2</th><th class="cl-cell">3</th><th>4</th><th>5</th></tr></thead>
+          <tbody>
+            <tr><td>Off</td>${offCells}</tr>
+            <tr><td><strong>Z</strong></td>${tblCells}</tr>
+          </tbody>
+        </table>
       </div>`;
     }).join('');
   }
@@ -2090,12 +2583,13 @@ body {
     renderLongitudinalProfileSvg,
     renderCrossSectionSvg,
     renderEarthworkSvg,
+    renderCe321LongProfileSvg,
     renderCe321GridHtml
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
 </script>
-<script>
+  <script>
 /**
  * SurveyLab Studio — Interactive UI Controller (CE321 Auto Leveling)
  * Supports instant recalculation without losing focus while typing in tables,
@@ -2482,7 +2976,7 @@ body {
   }
 
   // =========================================================================
-  // MODULE 5: CE321 MASTER FIELD SHEET (STADIA + 5-PT CROSS SECTIONS)
+  // MODULE 5: COMBINED LONGITUDINAL PROFILE + CROSS-SECTION FIELD SHEET
   // =========================================================================
   function buildCeTableRows() {
     const tb = $('c_tbody');
@@ -2501,13 +2995,13 @@ body {
         <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="fsMid" value="${esc(r.fsMid ?? '')}" /></td>
         <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="fsBot" value="${esc(r.fsBot ?? '')}" /></td>
         <td class="num-out hi-col" data-out="hi">—</td>
-        <td><input class="tbl-inp narrow" type="number" step="1" data-k="dist" value="${esc(r.dist ?? '')}" /></td>
         <td class="num-out rl-col" data-out="ctrlZ">—</td>
         <td class="num-out" data-out="rl1">—</td>
         <td class="num-out" data-out="rl2">—</td>
         <td class="num-out rl-col" data-out="rl3">—</td>
         <td class="num-out" data-out="rl4">—</td>
         <td class="num-out" data-out="rl5">—</td>
+        <td><input class="tbl-inp narrow" type="number" step="0.1" data-k="dist" value="${esc(r.dist ?? '')}" /></td>
         <td><input class="tbl-inp txt" data-k="remarks" value="${esc(r.remarks ?? '')}" /></td>
         <td><button type="button" class="del-row-btn" data-del="${i}">×</button></td>
       </tr>
@@ -2532,12 +3026,20 @@ body {
   function computeCeOnly() {
     state.ce.startRL = $('c_startRL').value;
     state.ce.closingRL = $('c_closeRL').value;
+    state.ce.clIndex = Number($('c_clIdx').value) || 2;
+    state.ce.useFormation = $('c_useForm').checked;
+    state.ce.formStartRL = $('c_formStart').value;
+    state.ce.gradePct = $('c_grade').value;
+    $('c_formStartWrap').style.opacity = state.ce.useFormation ? '1' : '0.45';
+    $('c_gradeWrap').style.opacity = state.ce.useFormation ? '1' : '0.45';
+
     const offArr = String($('c_offsets').value || '-10,-5,0,5,10').split(',').map(s => Number(s.trim()));
     if (offArr.length === 5 && offArr.every(Number.isFinite)) state.ce.offsets = offArr;
 
     const res = M.solveCe321Sheet(state.ce);
     state.lastCeRes = res;
 
+    // 1. Update Main Combined Field Sheet outputs & auto-stadia placeholders
     const trs = $('c_tbody').querySelectorAll('tr');
     res.rows.forEach((r, i) => {
       const tr = trs[i];
@@ -2548,16 +3050,81 @@ body {
       for (let k = 0; k < 5; k++) {
         tr.querySelector(`[data-out="rl${k + 1}"]`).textContent = r.rlArr[k] !== null ? M.fmt(r.rlArr[k]) : '';
       }
+      const bsMidInp = tr.querySelector('input[data-k="bsMid"]');
+      const fsMidInp = tr.querySelector('input[data-k="fsMid"]');
+      const distInp = tr.querySelector('input[data-k="dist"]');
+      if (bsMidInp) bsMidInp.placeholder = r.bsMidAuto && r.bsMid !== null ? M.fmt(r.bsMid) : '';
+      if (fsMidInp) fsMidInp.placeholder = r.fsMidAuto && r.fsMid !== null ? M.fmt(r.fsMid) : '';
+      if (distInp) distInp.placeholder = r.distManual === null && r.distDisplay !== null ? M.fmt(r.distDisplay, 1) : '';
     });
 
+    // 3-wire stadia warning box
+    const warnEl = $('c_wireWarn');
+    if (res.wireWarnings.length > 0) {
+      warnEl.classList.add('open');
+      warnEl.innerHTML = `<strong>⚠ 3-Wire Stadia Check Alert:</strong> ${res.wireWarnings.map(esc).join(' · ')}`;
+    } else {
+      warnEl.classList.remove('open');
+      warnEl.innerHTML = '';
+    }
+
+    // KPI Cards
+    const nSetups = res.controlRows.filter(c => c.hiAdj !== null).length;
     renderKpis('c_kpis', [
-      { label: 'Computed Cross-Sections', value: `${res.crossSections.length}`, sub: `${res.crossSections.length * 5} ground elevations (Pts 1–5)` },
-      { label: 'Control ΣBS / ΣFS', value: `${M.fmt(res.sumBS)} / ${M.fmt(res.sumFS)}`, sub: 'm (mid-hair readings)' },
+      { label: 'Control Points & Setups', value: `${res.controlRows.length} Ctrl · ${nSetups} Setups`, sub: `ΣBS ${M.fmt(res.sumBS)} / ΣFS ${M.fmt(res.sumFS)} m` },
+      { label: 'Traverse Distance (Stadia)', value: `${M.fmt(res.totalControlD, 1)} m`, sub: res.longProfileRes.totalLength > 0 ? `Profile span: ${M.fmt(res.longProfileRes.totalLength, 1)} m` : 'Auto from 100×(TOP−BOT)' },
       res.misclosure !== null
-        ? { label: 'Loop Misclosure (Adj.)', value: `${M.fmtSigned(res.misclosure * 1000, 1)} mm`, sub: `Computed ${M.fmt(res.lastControlZ)} vs Known ${M.fmt(res.closeRL)} m`, cls: Math.abs(res.misclosure * 1000) <= 15 ? 'green' : 'amber' }
-        : { label: 'Start TBM RL', value: `${M.fmt(res.startRL)} m`, sub: 'Enter Ending TBM for adjustment' }
+        ? { label: 'Loop Misclosure (Adj.)', value: `${M.fmtSigned(res.misclosure * 1000, 1)} mm`, sub: `Comp ${M.fmt(res.lastControlZ)} vs Known ${M.fmt(res.closeRL)} m`, cls: Math.abs(res.misclosure * 1000) <= 15 ? 'green' : 'amber' }
+        : { label: 'Start TBM RL', value: `${M.fmt(res.startRL)} m`, sub: 'Enter Ending TBM for adjustment' },
+      { label: 'Stations & Elevations', value: `${res.crossSections.length} Stns`, sub: `${res.crossSections.length * 5} XS RLs + CL Long Profile`, cls: 'green' }
     ]);
 
+    // 2. Output 1: HI & Z Control Table (Slide 41 -> 42)
+    const ctrlTb = $('c_ctrlTbody');
+    const fmtTriplet = (t, m, b) => {
+      if (m === null && t === null && b === null) return '—';
+      if (t !== null && b !== null) return `${M.fmt(t)} / <strong>${M.fmt(m)}</strong> / ${M.fmt(b)}`;
+      return `<strong>${M.fmt(m)}</strong>`;
+    };
+    ctrlTb.innerHTML = res.controlRows.map(c => {
+      const okBoth = c.bsWireOk && c.fsWireOk;
+      const has3Wire = (c.bsTop !== null && c.bsBot !== null) || (c.fsTop !== null && c.fsBot !== null);
+      const wireCell = !has3Wire
+        ? '<span style="color:#64748b;font-size:11px;">MID only</span>'
+        : (okBoth ? '<span class="badge pass">✓ OK</span>' : '<span class="badge warn">⚠ Check</span>');
+      const dTxt = c.idx === 0 ? '0.0' : `${c.legDist !== null ? M.fmt(c.legDist, 1) : '—'} / <strong>${M.fmt(c.cumD, 1)}</strong>`;
+      return `<tr>
+        <td><strong>${esc(c.pointId)}</strong></td>
+        <td class="num-out">${fmtTriplet(c.bsTop, c.bsMid, c.bsBot)}</td>
+        <td class="num-out">${c.bsDist !== null ? M.fmt(c.bsDist, 1) : '—'}</td>
+        <td class="num-out">${fmtTriplet(c.fsTop, c.fsMid, c.fsBot)}</td>
+        <td class="num-out">${c.fsDist !== null ? M.fmt(c.fsDist, 1) : '—'}</td>
+        <td class="num-out">${dTxt}</td>
+        <td class="num-out">${c.unadjZ !== null ? M.fmt(c.unadjZ) : '—'}</td>
+        <td class="num-out">${c.hiUnadj !== null ? M.fmt(c.hiUnadj) : '—'}</td>
+        <td class="num-out">${c.corr !== 0 ? M.fmtSigned(c.corr, 4) : '0.0000'}</td>
+        <td class="num-out rl-col">${c.adjZ !== null ? M.fmt(c.adjZ) : '—'}</td>
+        <td class="num-out hi-col">${c.hiAdj !== null ? M.fmt(c.hiAdj) : '—'}</td>
+        <td>${wireCell}</td>
+      </tr>`;
+    }).join('');
+
+    const cb = $('c_checkBanner');
+    cb.className = `check-banner ${res.arithOk ? 'pass' : 'fail'}`;
+    cb.innerHTML = `
+      <div>
+        <span class="badge ${res.arithOk ? 'pass' : 'fail'}">${res.arithOk ? '✓ HI & Z ARITHMETIC CHECK PASSED' : '✕ CHECK CONTROL READINGS'}</span>
+        ${res.misclosure !== null ? `<span class="badge ${Math.abs(res.misclosure * 1000) <= 15 ? 'pass' : 'warn'}" style="margin-left:6px;">Misclosure = ${M.fmtSigned(res.misclosure)} m (${M.fmtSigned(res.misclosure * 1000, 1)} mm) · Adjusted by D</span>` : ''}
+      </div>
+      <div class="check-eq">
+        ΣBS − ΣFS (${M.fmtSigned(res.bsMinusFs)}) = Last Z − First Z (${M.fmtSigned(res.lastMinusFirst)})
+      </div>
+    `;
+
+    // 3. Output 2: Inline Longitudinal Profile SVG (Slides 36–37)
+    $('c_longChart').innerHTML = C.renderCe321LongProfileSvg(res, Number($('c_exag').value));
+
+    // 4. Output 3: Multi-Station Cross-Section Plots Grid (Slide 43)
     const grid = $('c_xsGrid');
     grid.innerHTML = C.renderCe321GridHtml(res);
     grid.querySelectorAll('button[data-send-xs]').forEach(btn => {
@@ -2621,9 +3188,17 @@ body {
       lines.push(['From', 'To', 'Length_m', 'Cut_Area_1', 'Cut_Area_2', 'Fill_Area_1', 'Fill_Area_2', 'Cut_Vol_m3', 'Fill_Vol_m3', 'Cum_Net_m3']);
       state.lastVolRes.intervals.forEach(iv => lines.push([iv.from, iv.to, iv.L.toFixed(1), iv.aCut1.toFixed(2), iv.aCut2.toFixed(2), iv.aFill1.toFixed(2), iv.aFill2.toFixed(2), iv.vCut.toFixed(2), iv.vFill.toFixed(2), iv.cumNet.toFixed(2)]));
     } else if (activeTab === 'tab-ce321' && state.lastCeRes) {
-      fname = 'ce321-master-field-sheet.csv';
-      lines.push(['Point_ID', 'BS_Mid', 'IS1', 'IS2', 'IS3_CL', 'IS4', 'IS5', 'FS_Mid', 'HI_Adj', 'Dist', 'Control_Z', 'RL1', 'RL2', 'RL3_CL', 'RL4', 'RL5', 'Remarks']);
-      state.lastCeRes.rows.forEach(r => lines.push([r.pointId, r.bsMid ?? '', ...r.isArr.map(v => v ?? ''), r.fsMid ?? '', r.hiAdj !== null ? r.hiAdj.toFixed(3) : '', r.dist ?? '', r.adjZ !== null ? r.adjZ.toFixed(3) : '', ...r.rlArr.map(v => v !== null ? v.toFixed(3) : ''), r.remarks]));
+      fname = 'combined-long-profile-cross-section.csv';
+      lines.push(['Point_ID', 'BS_Top', 'BS_Mid', 'BS_Bot', 'IS1', 'IS2', 'IS3_CL', 'IS4', 'IS5', 'FS_Top', 'FS_Mid', 'FS_Bot', 'HI_Unadj', 'HI_Adj', 'Unadj_Z', 'Adj_Z', 'RL1', 'RL2', 'RL3_CL', 'RL4', 'RL5', 'Leg_Dist', 'Cum_Dist', 'Remarks']);
+      state.lastCeRes.rows.forEach(r => lines.push([
+        r.pointId, r.bsTop ?? '', r.bsMid !== null ? r.bsMid.toFixed(3) : '', r.bsBot ?? '',
+        ...r.isArr.map(v => v ?? ''),
+        r.fsTop ?? '', r.fsMid !== null ? r.fsMid.toFixed(3) : '', r.fsBot ?? '',
+        r.hiUnadj !== null ? r.hiUnadj.toFixed(3) : '', r.hiAdj !== null ? r.hiAdj.toFixed(3) : '',
+        r.unadjZ !== null ? r.unadjZ.toFixed(3) : '', r.adjZ !== null ? r.adjZ.toFixed(3) : '',
+        ...r.rlArr.map(v => v !== null ? v.toFixed(3) : ''),
+        r.legDist !== null ? r.legDist.toFixed(1) : '', r.cumD !== null ? r.cumD.toFixed(1) : '', r.remarks
+      ]));
     }
     const csv = lines.map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     downloadBlob(csv, fname, 'text/csv;charset=utf-8');
@@ -2752,22 +3327,51 @@ body {
       buildVolTableRows(); computeVolOnly();
     });
 
-    // Module 5 (CE321) controls
-    ['c_startRL', 'c_closeRL', 'c_offsets'].forEach(id => $(id).addEventListener('input', computeCeOnly));
+    // Module 5 (Combined Long Profile + Cross-Section) controls
+    ['c_startRL', 'c_closeRL', 'c_offsets', 'c_clIdx', 'c_useForm', 'c_formStart', 'c_grade', 'c_exag'].forEach(id => {
+      $(id).addEventListener('input', computeCeOnly);
+      $(id).addEventListener('change', computeCeOnly);
+    });
     $('c_addRow').addEventListener('click', () => {
-      state.ce.rows.push({ pointId: `0+${String(state.ce.rows.length * 15).padStart(3, '0')}` });
+      const chs = state.ce.rows.map(r => {
+        const m = /^(\d+)\+(\d+(?:\.\d+)?)$/.exec(String(r.pointId || '').trim());
+        return m ? Number(m[1]) * 1000 + Number(m[2]) : null;
+      }).filter(v => v !== null);
+      const step = chs.length >= 2 ? Math.max(1, chs[chs.length - 1] - chs[chs.length - 2]) : 15;
+      const nextCh = chs.length > 0 ? chs[chs.length - 1] + step : 0;
+      state.ce.rows.push({ pointId: M.formatChainage(nextCh) });
+      buildCeTableRows(); computeCeOnly();
+    });
+    $('c_addTp').addEventListener('click', () => {
+      const tpCount = state.ce.rows.filter(r => /tp/i.test(String(r.pointId || ''))).length;
+      state.ce.rows.push({ pointId: `TP ${tpCount + 1}`, remarks: `Turning Point ${tpCount + 1}` });
+      buildCeTableRows(); computeCeOnly();
+    });
+    $('c_clear').addEventListener('click', () => {
+      state.ce.rows = [
+        { pointId: 'TBM1', remarks: 'Start BM' },
+        { pointId: '0+000' },
+        { pointId: '0+015' }
+      ];
+      $('c_closeRL').value = '';
       buildCeTableRows(); computeCeOnly();
     });
     $('c_loadSlide42').addEventListener('click', () => {
       state.ce = JSON.parse(JSON.stringify(M.SAMPLES.ce321Slide42));
       $('c_startRL').value = state.ce.startRL; $('c_closeRL').value = state.ce.closingRL;
       $('c_offsets').value = state.ce.offsets.join(', ');
+      $('c_useForm').checked = Boolean(state.ce.useFormation);
+      $('c_formStart').value = state.ce.formStartRL;
+      $('c_grade').value = state.ce.gradePct;
       buildCeTableRows(); computeCeOnly();
     });
     $('c_loadBlank15').addEventListener('click', () => {
       state.ce = JSON.parse(JSON.stringify(M.SAMPLES.ce321Blank15m));
       $('c_startRL').value = state.ce.startRL; $('c_closeRL').value = '';
       $('c_offsets').value = state.ce.offsets.join(', ');
+      $('c_useForm').checked = Boolean(state.ce.useFormation);
+      $('c_formStart').value = state.ce.formStartRL;
+      $('c_grade').value = state.ce.gradePct;
       buildCeTableRows(); computeCeOnly();
     });
     $('c_sendLong').addEventListener('click', () => {
@@ -2775,10 +3379,10 @@ body {
       const cl = state.lastCeRes.centerlineProfile;
       const hiRef = Math.ceil(Math.max(...cl.map(p => p.rl))) + 1.5;
       state.long.startRL = Number(cl[0].rl.toFixed(3));
-      state.long.formStartRL = Number(cl[0].rl.toFixed(3));
-      state.long.gradePct = 0;
+      state.long.formStartRL = state.ce.useFormation && $('c_formStart').value !== '' ? Number($('c_formStart').value) : Number(cl[0].rl.toFixed(3));
+      state.long.gradePct = state.ce.useFormation ? (Number($('c_grade').value) || 0) : 0;
       state.long.rows = [
-        { station: 'TBM (CL)', chainage: '', bs: Number((hiRef - cl[0].rl).toFixed(3)), is: '', fs: '', remarks: 'Imported from CE321 Sheet' },
+        { station: 'TBM (CL)', chainage: '', bs: Number((hiRef - cl[0].rl).toFixed(3)), is: '', fs: '', remarks: 'Imported from Combined Sheet' },
         ...cl.map((p, idx) => ({
           station: p.station, chainage: p.chainage,
           bs: '', is: idx < cl.length - 1 ? Number((hiRef - p.rl).toFixed(3)) : '',
@@ -2788,7 +3392,7 @@ body {
       ];
       $('l_startRL').value = state.long.startRL;
       $('l_formRL').value = state.long.formStartRL;
-      $('l_grade').value = 0;
+      $('l_grade').value = state.long.gradePct;
       buildLongTableRows(); computeLongOnly();
       switchTab('tab-long');
     });
