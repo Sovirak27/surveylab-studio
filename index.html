@@ -602,6 +602,102 @@ body {
   border-color: #dc2626;
 }
 
+/* Live Field-Check & Per-Setup Error Guard */
+.tbl-inp.cell-err {
+  border: 2px solid #dc2626 !important;
+  background: #fef2f2 !important;
+  color: #991b1b;
+  font-weight: 700;
+}
+.tbl-inp.cell-warn {
+  border: 2px solid #d97706 !important;
+  background: #fffbeb !important;
+  color: #92400e;
+}
+.diag-panel {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+}
+.diag-panel.pass { border-color: #6ee7b7; background: #ecfdf5; }
+.diag-panel.warn { border-color: #fcd34d; background: #fffbeb; }
+.diag-panel.fail { border-color: #fca5a5; background: #fef2f2; }
+.diag-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.diag-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f172a;
+}
+.setup-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.setup-pill {
+  flex: 1 1 190px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  font-size: 11.5px;
+}
+.setup-pill.pass { border-color: #34d399; background: #f0fdf4; }
+.setup-pill.warn { border-color: #f59e0b; background: #fffbeb; }
+.setup-pill.fail { border-color: #ef4444; background: #fef2f2; }
+.setup-pill.open { border-color: #38bdf8; background: #f0f9ff; }
+.setup-pill .sp-top { color: #0f172a; margin-bottom: 2px; }
+.setup-pill .sp-top span { color: #64748b; font-size: 10.8px; }
+.setup-pill .sp-mid { font-weight: 800; font-size: 11.5px; }
+.setup-pill.pass .sp-mid { color: #047857; }
+.setup-pill.warn .sp-mid { color: #b45309; }
+.setup-pill.fail .sp-mid { color: #b91c1c; }
+.setup-pill.open .sp-mid { color: #0369a1; }
+.setup-pill .sp-sub { font-size: 10.5px; color: #475569; font-family: 'JetBrains Mono', 'Consolas', monospace; margin-top: 2px; }
+.diag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.diag-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border-left: 4px solid #d97706;
+  font-size: 12px;
+}
+.diag-item.error { border-left-color: #dc2626; }
+.diag-item .di-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: #0f172a;
+}
+.di-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-left: 4px;
+}
+.diag-item .di-det { color: #475569; margin-top: 3px; font-size: 11.5px; }
+.diag-item .di-fix { color: #0f766e; margin-top: 3px; font-size: 11.5px; }
+.diag-ok-msg { font-size: 12px; color: #065f46; font-weight: 600; }
+
 @media print {
   body { background: #ffffff !important; }
   .topbar, .toolbar, .xs-col-bar, .del-row-btn, .btn-mini-link { display: none !important; }
@@ -1173,7 +1269,8 @@ body {
           </table>
         </div>
 
-        <div class="wire-warn" id="c_wireWarn"></div>
+        <div class="diag-panel" id="c_diagPanel"></div>
+        <div class="wire-warn" id="c_wireWarn" style="display:none;"></div>
 
         <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <button type="button" class="btn" data-toggle-steps="c_steps">📝 Show Calculation Steps</button>
@@ -2242,12 +2339,324 @@ body {
       }
     ];
 
+    // Pass 6: Real-Time Per-Setup Field Error & Blunder Diagnostics (Before Moving Tripod!)
+    const setups = [];
+    const diagIssues = [];
+    const cellFlags = {};
+    const flagCells = (rowIdx, keys, sev) => {
+      for (const k of keys) {
+        const id = `${rowIdx}:${k}`;
+        if (sev === 'error' || !cellFlags[id]) cellFlags[id] = sev;
+      }
+    };
+    const addIssue = (setupNum, sev, rowIdx, keys, pointId, title, detail, fix) => {
+      const iss = { setupNum, severity: sev, rowIdx, fieldKeys: keys || [], pointId, title, detail, fix };
+      diagIssues.push(iss);
+      if (rowIdx !== null && rowIdx !== undefined && keys && keys.length) flagCells(rowIdx, keys, sev);
+      if (setupNum) {
+        const sObj = setups.find(s => s.setupNum === setupNum);
+        if (sObj) sObj.issues.push(iss);
+      }
+    };
+
+    // Build setup list (each row with bsMid starts a new setup L1, L2, ...)
+    let curSetup = null;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (i > 0 && r.fsMid !== null && curSetup) {
+        curSetup.toPoint = r.pointId;
+        curSetup.toRowIdx = i;
+        curSetup.dFS = r.fsDist;
+        curSetup.closed = true;
+      }
+      if (r.bsMid !== null) {
+        curSetup = {
+          setupNum: r.setupNum || (setups.length + 1),
+          fromPoint: r.pointId,
+          fromRowIdx: i,
+          toPoint: null,
+          toRowIdx: null,
+          dBS: r.bsDist,
+          dFS: null,
+          hi: r.hiAdj !== null ? r.hiAdj : r.hiUnadj,
+          stationCount: 0,
+          closed: false,
+          issues: []
+        };
+        setups.push(curSetup);
+      } else if (curSetup && r.isArr.some(v => v !== null)) {
+        curSetup.stationCount++;
+      }
+    }
+
+    // Track active setup per row for accurate setup tagging
+    const rowSetupNum = [];
+    let sTrack = 1;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (r.setupNum) sTrack = r.setupNum;
+      rowSetupNum[i] = sTrack;
+    }
+
+    // Check 0: Row 0 must have BS
+    if (rows.length > 0 && rows[0].bsMid === null) {
+      addIssue(1, 'error', 0, ['bsTop', 'bsMid', 'bsBot'], rows[0].pointId,
+        'Missing Starting Backsight (BS)',
+        `${rows[0].pointId} has no BS reading, so Setup L1 HI cannot be calculated.`,
+        'Record BS (TOP, MID, BOT) on your starting TBM first.');
+    }
+
+    // Per-row checks (1, 2, 3, 6, 7)
+    let prevChVal = null;
+    let prevChPt = null;
+    let prevClRl = null;
+    let prevClPt = null;
+    const singleColStationCols = [];
+    const missingClStations = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      const sNum = r.fsMid !== null && i > 0 ? Math.max(1, (r.setupNum ? r.setupNum - 1 : rowSetupNum[i])) : rowSetupNum[i];
+      const sOwn = r.setupNum || rowSetupNum[i];
+
+      // 1 & 2. BS 3-Wire Order, Blunder & Completeness
+      if (r.bsTop !== null || r.bsMidIn !== null || r.bsBot !== null) {
+        if (r.bsTop !== null && r.bsBot !== null && r.bsTop <= r.bsBot) {
+          addIssue(sOwn, 'error', i, ['bsTop', 'bsBot'], r.pointId,
+            `Inverted BS Stadia Wires on ${r.pointId}`,
+            `BS TOP (${fmt(r.bsTop)}) must be greater than BS BOT (${fmt(r.bsBot)}).`,
+            'Swap BS TOP and BS BOT (or re-read the staff).');
+        } else if (r.bsTop !== null && r.bsBot !== null && r.bsMidIn !== null && (r.bsMidIn > r.bsTop + 0.0005 || r.bsMidIn < r.bsBot - 0.0005)) {
+          addIssue(sOwn, 'error', i, ['bsMid'], r.pointId,
+            `BS MID Outside [BOT, TOP] on ${r.pointId}`,
+            `BS MID (${fmt(r.bsMidIn)}) does not lie between BOT (${fmt(r.bsBot)}) and TOP (${fmt(r.bsTop)}).`,
+            'Check for a typo in BS MID before moving the Auto Level.');
+        } else if (!r.bsWireOk) {
+          const avg = (r.bsTop + r.bsBot) / 2;
+          addIssue(sOwn, 'error', i, ['bsTop', 'bsMid', 'bsBot'], r.pointId,
+            `BS 3-Wire Check FAILED on ${r.pointId} (${fmt(r.bsWireErrMm, 1)} mm)`,
+            `BS MID (${fmt(r.bsMidIn)}) differs from (TOP+BOT)/2 (${fmt(avg)}) by ${fmt(r.bsWireErrMm, 1)} mm (> 3 mm limit).`,
+            'Re-read BS TOP, MID, and BOT immediately before moving the tripod!');
+        } else if (r.bsMid !== null && (r.bsTop === null || r.bsBot === null)) {
+          const miss = [r.bsTop === null ? 'bsTop' : null, r.bsBot === null ? 'bsBot' : null].filter(Boolean);
+          addIssue(sOwn, 'warn', i, miss, r.pointId,
+            `Incomplete 3-Wire BS on ${r.pointId}`,
+            'BS TOP or BOT is empty — 3-wire blunder check & Stadia distance D_BS cannot be verified.',
+            'Record all 3 wires (TOP, MID, BOT) on every TBM / TP.');
+        }
+        if (r.bsMid !== null && (r.bsMid < 0.05 || r.bsMid > 4.95)) {
+          addIssue(sOwn, 'error', i, ['bsMid'], r.pointId,
+            `Unusual BS Reading on ${r.pointId} (${fmt(r.bsMid)} m)`,
+            'Standard leveling staff readings are between 0.05 m and 4.95 m.',
+            'Check your decimal point (e.g. 1.560 instead of 15.60 or 0.015).');
+        }
+      }
+
+      // 1 & 2. FS 3-Wire Order, Blunder & Completeness
+      if (r.fsTop !== null || r.fsMidIn !== null || r.fsBot !== null) {
+        if (r.fsTop !== null && r.fsBot !== null && r.fsTop <= r.fsBot) {
+          addIssue(sNum, 'error', i, ['fsTop', 'fsBot'], r.pointId,
+            `Inverted FS Stadia Wires on ${r.pointId}`,
+            `FS TOP (${fmt(r.fsTop)}) must be greater than FS BOT (${fmt(r.fsBot)}).`,
+            'Swap FS TOP and FS BOT (or re-read the staff).');
+        } else if (r.fsTop !== null && r.fsBot !== null && r.fsMidIn !== null && (r.fsMidIn > r.fsTop + 0.0005 || r.fsMidIn < r.fsBot - 0.0005)) {
+          addIssue(sNum, 'error', i, ['fsMid'], r.pointId,
+            `FS MID Outside [BOT, TOP] on ${r.pointId}`,
+            `FS MID (${fmt(r.fsMidIn)}) does not lie between BOT (${fmt(r.fsBot)}) and TOP (${fmt(r.fsTop)}).`,
+            'Check for a typo in FS MID before moving the Auto Level.');
+        } else if (!r.fsWireOk) {
+          const avg = (r.fsTop + r.fsBot) / 2;
+          addIssue(sNum, 'error', i, ['fsTop', 'fsMid', 'fsBot'], r.pointId,
+            `FS 3-Wire Check FAILED on ${r.pointId} (${fmt(r.fsWireErrMm, 1)} mm)`,
+            `FS MID (${fmt(r.fsMidIn)}) differs from (TOP+BOT)/2 (${fmt(avg)}) by ${fmt(r.fsWireErrMm, 1)} mm (> 3 mm limit).`,
+            'Re-read FS TOP, MID, and BOT before moving the tripod to the next setup!');
+        } else if (r.fsMid !== null && (r.fsTop === null || r.fsBot === null)) {
+          const miss = [r.fsTop === null ? 'fsTop' : null, r.fsBot === null ? 'fsBot' : null].filter(Boolean);
+          addIssue(sNum, 'warn', i, miss, r.pointId,
+            `Missing FS TOP / BOT on ${r.pointId}`,
+            'Only FS MID was entered — 3-wire blunder check & Stadia sight length D_FS cannot be verified.',
+            'Record FS TOP and FS BOT on every TP and closing TBM before moving!');
+        }
+        if (r.fsMid !== null && (r.fsMid < 0.05 || r.fsMid > 4.95)) {
+          addIssue(sNum, 'error', i, ['fsMid'], r.pointId,
+            `Unusual FS Reading on ${r.pointId} (${fmt(r.fsMid)} m)`,
+            'Standard leveling staff readings are between 0.05 m and 4.95 m.',
+            'Check your decimal point on FS MID.');
+        }
+      }
+
+      // Control sequence checks
+      if (i > 0 && r.fsMid !== null && r.bsMid !== null && Math.abs(r.bsMid - r.fsMid) < 1e-4) {
+        addIssue(sOwn, 'warn', i, ['bsMid', 'fsMid'], r.pointId,
+          `Identical BS MID and FS MID on ${r.pointId} (${fmt(r.bsMid)})`,
+          'BS MID equals FS MID exactly — verify you moved the Auto Level before reading BS and did not copy-paste FS.',
+          'Confirm Setup ' + sOwn + ' truly had the exact same staff reading after moving.');
+      }
+      if (i > 0 && i < rows.length - 1 && r.fsMid !== null && r.bsMid === null) {
+        const hasLaterStations = rows.slice(i + 1).some(nr => nr.isArr.some(v => v !== null) || nr.fsMid !== null);
+        const nextHasBs = rows[i + 1] && rows[i + 1].bsMid !== null;
+        if (hasLaterStations && !nextHasBs) {
+          addIssue(sNum, 'error', i, ['bsTop', 'bsMid', 'bsBot'], r.pointId,
+            `Missing New BS on Turning Point ${r.pointId}`,
+            `You recorded FS on ${r.pointId} but left BS blank — stations below are still using the OLD Setup HI!`,
+            `After moving the Auto Level, sight back to ${r.pointId} and enter BS (TOP, MID, BOT) on this row.`);
+        }
+      }
+
+      // IS Cross-section & Centerline checks
+      const filledIsCols = [];
+      for (let k = 0; k < nPts; k++) {
+        const v = r.isArr[k];
+        if (v !== null) {
+          filledIsCols.push(k);
+          if (v < 0.05 || v > 4.95) {
+            addIssue(sOwn, 'error', i, [`is${k + 1}`], r.pointId,
+              `Unusual IS ${k + 1} Reading on ${r.pointId} (${fmt(v)} m)`,
+              'Staff reading is outside normal 0.05–4.95 m range.',
+              'Double-check the decimal point on that IS reading.');
+          }
+        }
+      }
+      if (filledIsCols.length > 0) {
+        if (filledIsCols.length === 1) singleColStationCols.push({ rowIdx: i, col: filledIsCols[0], pointId: r.pointId, sOwn });
+        if (nPts > 1 && r.isArr[clIndex] === null) {
+          missingClStations.push({ rowIdx: i, pointId: r.pointId, sOwn, filledCols: filledIsCols });
+        }
+        // Check large jump inside same cross-section row (> 1.1 m catches classic 1.0 m staff misread!)
+        for (let a = 1; a < filledIsCols.length; a++) {
+          const kPrev = filledIsCols[a - 1], kCur = filledIsCols[a];
+          const diff = Math.abs(r.isArr[kCur] - r.isArr[kPrev]);
+          if (diff > 1.15) {
+            addIssue(sOwn, 'warn', i, [`is${kPrev + 1}`, `is${kCur + 1}`], r.pointId,
+              `Large Cross-Section Jump on ${r.pointId} (Δ = ${fmt(diff, 2)} m)`,
+              `IS ${kPrev + 1} (${fmt(r.isArr[kPrev])}) vs IS ${kCur + 1} (${fmt(r.isArr[kCur])}) jumps by ${fmt(diff, 2)} m.`,
+              'Check if you misread 1.00 m on the leveling staff (e.g. 2.651 vs 1.651).');
+          }
+        }
+        // Check chainage order & huge chainage vs short BS sight
+        if (r.chainage !== null) {
+          if (prevChVal !== null && r.chainage < prevChVal) {
+            addIssue(sOwn, 'warn', i, ['pointId'], r.pointId,
+              `Chainage Goes Backwards (${prevChPt} → ${r.pointId})`,
+              `Station ${r.pointId} (${r.chainage} m) is smaller than previous station ${prevChPt} (${prevChVal} m).`,
+              'Check your station chainage spelling (e.g. 0+075 vs 0+057).');
+          } else if (prevChVal !== null && (r.chainage - prevChVal) > 45) {
+            const activeS = setups.find(s => s.setupNum === sOwn);
+            if (activeS && activeS.dBS !== null && activeS.dBS < 15) {
+              addIssue(sOwn, 'warn', i, ['pointId'], r.pointId,
+                `Large Chainage Jump (${prevChPt} → ${r.pointId} = ${fmt(r.chainage - prevChVal, 1)} m)`,
+                `Your chainage stepped by ${fmt(r.chainage - prevChVal, 1)} m even though BS stadia distance is only ${fmt(activeS.dBS, 1)} m.`,
+                `Double-check if you meant ${fmt((r.chainage - prevChVal) / 10, 1)} m spacing (e.g. 0+005.7 instead of 0+057).`);
+            }
+          }
+          prevChVal = r.chainage;
+          prevChPt = r.pointId;
+        }
+        // Check sudden elevation jump along CL
+        const clRl = r.rlArr[clIndex];
+        if (clRl !== null) {
+          if (prevClRl !== null && Math.abs(clRl - prevClRl) > 2.5) {
+            addIssue(sOwn, 'warn', i, [`is${clIndex + 1}`], r.pointId,
+              `Sudden Elevation Jump (${prevClPt} → ${r.pointId}: Δ = ${fmtSigned(clRl - prevClRl, 2)} m)`,
+              `Centerline RL jumped from ${fmt(prevClRl)} m to ${fmt(clRl)} m.`,
+              'Double-check IS reading or HI on this setup for a 1.0 m staff blunder.');
+          }
+          prevClRl = clRl;
+          prevClPt = r.pointId;
+        }
+      }
+    }
+
+    // Check 4: Detect diagonal IS entry mistake (exactly like the user's screenshot!)
+    const uniqueSingleCols = new Set(singleColStationCols.map(x => x.col));
+    if (singleColStationCols.length >= 2 && uniqueSingleCols.size >= 2 && missingClStations.length >= 2) {
+      for (const st of missingClStations) {
+        flagCells(st.rowIdx, [`is${clIndex + 1}`, ...st.filledCols.map(c => `is${c + 1}`)], 'warn');
+      }
+      addIssue(missingClStations[0].sOwn, 'error', missingClStations[0].rowIdx, [`is${clIndex + 1}`],
+        missingClStations.map(x => x.pointId).join(', '),
+        `Diagonal IS Entry Detected — ${missingClStations.length} Stations Missing IS ${clIndex + 1} (CL)!`,
+        `You typed IS readings diagonally across columns (${Array.from(uniqueSingleCols).map(c => `IS ${c + 1}`).join(', ')}) instead of keeping all Centerline shots in IS ${clIndex + 1} (CL). Because of this, the Longitudinal Profile & Cross-Sections cannot plot properly!`,
+        `Put EVERY station's centerline reading in column IS ${clIndex + 1} (CL), and put Left/Right cross-section shots on the SAME row (or remove extra columns down to 1-Point if you only recorded centerline).`);
+    } else if (missingClStations.length > 0) {
+      for (const st of missingClStations) {
+        addIssue(st.sOwn, 'warn', st.rowIdx, [`is${clIndex + 1}`], st.pointId,
+          `Missing Centerline Reading IS ${clIndex + 1} (CL) on ${st.pointId}`,
+          `${st.pointId} has other IS points filled, but Centerline IS ${clIndex + 1} is empty (so it will be skipped in the Longitudinal Profile).`,
+          `Enter the centerline staff reading in IS ${clIndex + 1} (CL) or change the Centerline Column selector above.`);
+      }
+    }
+
+    // Check 5 & 7: Per-Setup Sight Balance, Max Range & Unclosed Setup Check
+    for (const s of setups) {
+      if (s.dBS !== null && s.dBS > 85) {
+        addIssue(s.setupNum, 'warn', s.fromRowIdx, ['bsTop', 'bsBot'], s.fromPoint,
+          `Very Long BS Sight in Setup L${s.setupNum} (${fmt(s.dBS, 1)} m)`,
+          'Sights longer than ~80 m reduce millimeter reading accuracy.',
+          'Keep instrument closer to the staff (< 60–80 m) on future setups.');
+      }
+      if (s.dFS !== null && s.dFS > 85) {
+        addIssue(s.setupNum, 'warn', s.toRowIdx, ['fsTop', 'fsBot'], s.toPoint,
+          `Very Long FS Sight in Setup L${s.setupNum} (${fmt(s.dFS, 1)} m)`,
+          'Sights longer than ~80 m reduce millimeter reading accuracy.',
+          'Place the next Turning Point closer (< 60–80 m).');
+      }
+      if (s.dBS !== null && s.dFS !== null) {
+        const balDiff = Math.abs(s.dBS - s.dFS);
+        if (balDiff > 15) {
+          addIssue(s.setupNum, 'warn', s.toRowIdx, ['fsTop', 'fsBot'], `${s.fromPoint}→${s.toPoint}`,
+            `Unbalanced BS/FS Sight Distances in Setup L${s.setupNum} (Δ = ${fmt(balDiff, 1)} m)`,
+            `D_BS = ${fmt(s.dBS, 1)} m vs D_FS = ${fmt(s.dFS, 1)} m (difference ${fmt(balDiff, 1)} m > 15 m).`,
+            'Try to set the Auto Level roughly halfway between BS and FS so collimation error cancels out.');
+        }
+      }
+      if (!s.closed) {
+        const isLastSetup = s.setupNum === setups[setups.length - 1].setupNum;
+        if (isLastSetup && s.stationCount === 0 && setups.length > 1) {
+          addIssue(s.setupNum, 'warn', s.fromRowIdx, ['bsTop', 'bsMid', 'bsBot'], s.fromPoint,
+            `Setup L${s.setupNum} Started on ${s.fromPoint} Has No Stations or Closing FS`,
+            `You entered BS on ${s.fromPoint}, starting Setup L${s.setupNum}, but there is no closing FS row after it yet.`,
+            'If this is your final closing point, leave BS blank; otherwise add the next stations + closing TP/TBM with FS.');
+        }
+      }
+    }
+
+    // Finalize each setup's summary badge
+    for (const s of setups) {
+      const nErr = s.issues.filter(x => x.severity === 'error').length;
+      const nWarn = s.issues.filter(x => x.severity === 'warn').length;
+      if (nErr > 0) {
+        s.status = 'error';
+        s.badgeText = `❌ ${nErr} Error${nErr > 1 ? 's' : ''} — Fix Before Moving!`;
+      } else if (nWarn > 0) {
+        s.status = 'warn';
+        s.badgeText = `⚠ ${nWarn} Check${nWarn > 1 ? 's' : ''}`;
+      } else if (!s.closed) {
+        s.status = 'open';
+        s.badgeText = '⏳ In Progress (Need Closing FS)';
+      } else {
+        s.status = 'ok';
+        s.badgeText = '✓ OK — Safe to Move';
+      }
+    }
+
+    const errorCount = diagIssues.filter(x => x.severity === 'error').length;
+    const warnCount = diagIssues.filter(x => x.severity === 'warn').length;
+    const diagnostics = {
+      setups,
+      issues: diagIssues,
+      cellFlags,
+      errorCount,
+      warnCount,
+      overallStatus: errorCount > 0 ? 'error' : (warnCount > 0 ? 'warn' : 'ok')
+    };
+
     const totalXsPoints = crossSections.reduce((acc, cs) => acc + cs.rlArr.filter(v => v !== null).length, 0);
     return {
       startRL, closeRL, offsets, nPts, clIndex, totalXsPoints, rows, controlRows,
       misclosure, lastControlZ, totalControlD,
       sumBS, sumFS, sumBSClosed, sumFSClosed, bsMinusFs, lastMinusFirst, arithOk,
-      wireWarnings, crossSections, centerlineProfile, longProfileRes, steps
+      wireWarnings, diagnostics, crossSections, centerlineProfile, longProfileRes, steps
     };
   }
 
@@ -4611,16 +5020,78 @@ body {
       if (bsMidInp) bsMidInp.placeholder = r.bsMidAuto && r.bsMid !== null ? M.fmt(r.bsMid) : '';
       if (fsMidInp) fsMidInp.placeholder = r.fsMidAuto && r.fsMid !== null ? M.fmt(r.fsMid) : '';
       if (distInp) distInp.placeholder = r.distManual === null && r.distDisplay !== null ? M.fmt(r.distDisplay, 1) : '';
+
+      // Live Red / Amber cell error highlighting directly inside the table!
+      const flags = (res.diagnostics && res.diagnostics.cellFlags) || {};
+      tr.querySelectorAll('input[data-k]').forEach(inp => {
+        const fl = flags[`${i}:${inp.dataset.k}`];
+        inp.classList.toggle('cell-err', fl === 'error');
+        inp.classList.toggle('cell-warn', fl === 'warn');
+      });
     });
 
-    // 3-wire stadia warning box
-    const warnEl = $('c_wireWarn');
-    if (res.wireWarnings.length > 0) {
-      warnEl.classList.add('open');
-      warnEl.innerHTML = `<strong>⚠ 3-Wire Stadia Check Alert:</strong> ${res.wireWarnings.map(esc).join(' · ')}`;
-    } else {
-      warnEl.classList.remove('open');
-      warnEl.innerHTML = '';
+    // Live Per-Setup Field Error Guard & Diagnostic Panel (check BEFORE moving tripod!)
+    const diagEl = $('c_diagPanel');
+    const diag = res.diagnostics;
+    if (diagEl && diag) {
+      const ovCls = diag.overallStatus === 'error' ? 'fail' : (diag.overallStatus === 'warn' ? 'warn' : 'pass');
+      const ovTitle = diag.overallStatus === 'error'
+        ? `❌ ${diag.errorCount} Error${diag.errorCount > 1 ? 's' : ''}${diag.warnCount ? ` · ${diag.warnCount} Warning${diag.warnCount > 1 ? 's' : ''}` : ''} — Fix Before Moving Tripod!`
+        : (diag.overallStatus === 'warn'
+          ? `⚠ ${diag.warnCount} Field Check${diag.warnCount > 1 ? 's' : ''} — Review Before Moving Tripod`
+          : '✓ All Setups Verified — Safe to Move to Next Station!');
+
+      const setupPills = diag.setups.map(s => {
+        const sCls = s.status === 'error' ? 'fail' : (s.status === 'warn' ? 'warn' : (s.status === 'open' ? 'open' : 'pass'));
+        const spanTxt = s.toPoint ? `${esc(s.fromPoint)} → ${esc(s.toPoint)}` : `${esc(s.fromPoint)} → (open)`;
+        const dTxt = `BS ${s.dBS !== null ? M.fmt(s.dBS, 1) + 'm' : '—'} / FS ${s.dFS !== null ? M.fmt(s.dFS, 1) + 'm' : '—'}`;
+        return `<div class="setup-pill ${sCls}">
+          <div class="sp-top"><strong>Setup L${s.setupNum}</strong> <span>(${spanTxt})</span></div>
+          <div class="sp-mid">${esc(s.badgeText)}</div>
+          <div class="sp-sub">${dTxt} · ${s.stationCount} Stn${s.stationCount === 1 ? '' : 's'}</div>
+        </div>`;
+      }).join('');
+
+      const issuesHtml = diag.issues.length > 0
+        ? `<div class="diag-list">${diag.issues.map(iss => {
+            const ic = iss.severity === 'error' ? '❌' : '⚠️';
+            const jumpKey = iss.fieldKeys && iss.fieldKeys.length ? iss.fieldKeys[0] : '';
+            const jumpBtn = (iss.rowIdx !== null && iss.rowIdx !== undefined && jumpKey)
+              ? `<button type="button" class="btn-mini-link" data-diag-row="${iss.rowIdx}" data-diag-key="${esc(jumpKey)}">Locate Cell ↗</button>`
+              : '';
+            return `<div class="diag-item ${iss.severity}">
+              <div class="di-hdr">
+                <span>${ic} <strong>${esc(iss.title)}</strong>${iss.setupNum ? ` <span class="di-tag">Setup L${iss.setupNum}</span>` : ''}</span>
+                ${jumpBtn}
+              </div>
+              <div class="di-det">${esc(iss.detail)}</div>
+              <div class="di-fix"><strong>Fix:</strong> ${esc(iss.fix)}</div>
+            </div>`;
+          }).join('')}</div>`
+        : `<div class="diag-ok-msg">Every 3-wire BS/FS check (≤ 3 mm), Centerline column, Turning Point sequence, and sight balance looks clean — you can safely move your Auto Level to the next setup!</div>`;
+
+      diagEl.className = `diag-panel ${ovCls}`;
+      diagEl.innerHTML = `
+        <div class="diag-hdr">
+          <div class="diag-title">🛡️ Live Field-Check &amp; Setup Guard (Check Before Moving Auto Level!)</div>
+          <span class="badge ${ovCls}">${esc(ovTitle)}</span>
+        </div>
+        ${setupPills ? `<div class="setup-strip">${setupPills}</div>` : ''}
+        ${issuesHtml}`;
+
+      diagEl.querySelectorAll('button[data-diag-row]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rIdx = Number(btn.dataset.diagRow);
+          const key = btn.dataset.diagKey;
+          const tr = $('c_tbody').querySelector(`tr[data-row="${rIdx}"]`);
+          const inp = tr ? tr.querySelector(`input[data-k="${key}"]`) : null;
+          if (inp) {
+            inp.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+            inp.focus();
+            inp.select();
+          }
+        });
+      });
     }
 
     // KPI Cards
