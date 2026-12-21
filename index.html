@@ -540,9 +540,71 @@ body {
   gap: 8px;
 }
 
+.xs-col-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 8px 11px;
+  margin-bottom: 12px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 9px;
+}
+.xs-col-bar-lbl {
+  font-size: 12px;
+  color: #0369a1;
+}
+.xs-col-sep {
+  color: #cbd5e1;
+  font-weight: 700;
+}
+.ce-table th.sticky-del,
+.ce-table td.sticky-del {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  min-width: 34px;
+  width: 34px;
+  padding: 3px;
+}
+.ce-table th.sticky-del { z-index: 5; }
+.ce-table td.sticky-del { background: #ffffff; }
+.ce-table tr:nth-child(even) td.sticky-del { background: #f8fafc; }
+.ce-table tr.ctrl-row td.sticky-del { background: #eff6ff; }
+.ce-table th.sticky-pt,
+.ce-table td.sticky-pt {
+  position: sticky;
+  left: 34px;
+  z-index: 3;
+  box-shadow: 2px 0 4px rgba(15, 23, 42, 0.06);
+}
+.ce-table th.sticky-pt { z-index: 5; }
+.ce-table td.sticky-pt { background: #ffffff; }
+.ce-table tr:nth-child(even) td.sticky-pt { background: #f8fafc; }
+.ce-table tr.ctrl-row td.sticky-pt { background: #eff6ff; }
+.del-row-btn.visible-del {
+  color: #dc2626;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  padding: 0;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.del-row-btn.visible-del:hover {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
 @media print {
   body { background: #ffffff !important; }
-  .topbar, .toolbar, .del-row-btn, .btn-mini-link { display: none !important; }
+  .topbar, .toolbar, .xs-col-bar, .del-row-btn, .btn-mini-link { display: none !important; }
   .card { box-shadow: none; break-inside: avoid; border-color: #94a3b8; }
   .steps-panel { display: block !important; }
   .tbl-inp { border: none; padding: 2px; background: transparent; }
@@ -1075,45 +1137,38 @@ body {
             <input type="number" id="c_closeRL" value="9.940" step="0.01" placeholder="Leave blank if open" />
           </div>
           <div class="field">
-            <label for="c_offsets">5-Point Offsets (1, 2, 3[CL], 4, 5 in m)</label>
+            <label for="c_offsets" id="c_offsetsLbl">Cross-Section Offsets (5 Points in m)</label>
             <input type="text" id="c_offsets" value="-10, -5, 0, 5, 10" />
           </div>
           <div class="field">
             <label for="c_clIdx">Longitudinal Profile Centerline Column</label>
             <select id="c_clIdx">
-              <option value="0">Point 1 (Far Left)</option>
-              <option value="1">Point 2 (Mid Left)</option>
-              <option value="2" selected>Point 3 (Centerline — CL)</option>
-              <option value="3">Point 4 (Mid Right)</option>
-              <option value="4">Point 5 (Far Right)</option>
+              <option value="0">Point 1 (−10 m)</option>
+              <option value="1">Point 2 (−5 m)</option>
+              <option value="2" selected>Point 3 (0 m — CL)</option>
+              <option value="3">Point 4 (+5 m)</option>
+              <option value="4">Point 5 (+10 m)</option>
             </select>
           </div>
+        </div>
+
+        <div class="xs-col-bar">
+          <span class="xs-col-bar-lbl"><strong>IS &amp; RL Columns (<span id="c_colCount">5</span> pts):</strong></span>
+          <button type="button" class="btn btn-sm" id="c_remCol" title="Remove last IS &amp; RL column">− Remove IS/RL Col</button>
+          <button type="button" class="btn btn-sm btn-primary" id="c_addCol" title="Add another IS &amp; RL column">+ Add IS/RL Col</button>
+          <span class="xs-col-sep">|</span>
+          <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">Quick Presets:</span>
+          <button type="button" class="btn btn-sm" data-ce-preset="-5,0,5">3-Point (−5, 0, +5)</button>
+          <button type="button" class="btn btn-sm" data-ce-preset="-10,-5,0,5,10">5-Point (−10…+10)</button>
+          <button type="button" class="btn btn-sm" data-ce-preset="-15,-10,-5,0,5,10,15">7-Point (−15…+15)</button>
+          <span style="margin-left:auto;font-size:11.5px;color:var(--text-muted);">Click <strong>×</strong> on the left of any row to delete a Station, TP, or TBM.</span>
         </div>
 
         <div class="kpi-grid" id="c_kpis"></div>
 
         <div class="table-wrap">
-          <table class="fb-table">
-            <thead>
-              <tr>
-                <th rowspan="2">Point</th>
-                <th colspan="3">BS (Stadia / m)</th>
-                <th colspan="5">IS (Cross-Section Readings)</th>
-                <th colspan="3">FS (Stadia / m)</th>
-                <th rowspan="2">HI (m)</th>
-                <th rowspan="2">Z (Ctrl)</th>
-                <th colspan="5">RL (Reduced Level / m)</th>
-                <th rowspan="2">Dist. (m)</th>
-                <th rowspan="2">Remarks</th>
-                <th rowspan="2">×</th>
-              </tr>
-              <tr>
-                <th class="subhdr">TOP</th><th class="subhdr">MID</th><th class="subhdr">BOT</th>
-                <th class="subhdr">1</th><th class="subhdr">2</th><th class="subhdr">3 (CL)</th><th class="subhdr">4</th><th class="subhdr">5</th>
-                <th class="subhdr">TOP</th><th class="subhdr">MID</th><th class="subhdr">BOT</th>
-                <th class="subhdr">1</th><th class="subhdr">2</th><th class="subhdr">3 (CL)</th><th class="subhdr">4</th><th class="subhdr">5</th>
-              </tr>
-            </thead>
+          <table class="fb-table ce-table">
+            <thead id="c_thead"></thead>
             <tbody id="c_tbody"></tbody>
           </table>
         </div>
@@ -1784,16 +1839,22 @@ body {
   function solveCe321Sheet(cfg) {
     const startRL = Number.isFinite(Number(cfg.startRL)) ? Number(cfg.startRL) : 10.100;
     const closeRL = numOrNull(cfg.closingRL);
-    const offsets = Array.isArray(cfg.offsets) && cfg.offsets.length === 5
-      ? cfg.offsets.map(Number)
+    const rawOffsets = Array.isArray(cfg.offsets) && cfg.offsets.length >= 1
+      ? cfg.offsets.map(Number).filter(Number.isFinite)
       : [-10, -5, 0, 5, 10];
-    const clIndex = Number.isInteger(cfg.clIndex) && cfg.clIndex >= 0 && cfg.clIndex <= 4 ? cfg.clIndex : 2;
+    const offsets = rawOffsets.length >= 1 ? rawOffsets : [-10, -5, 0, 5, 10];
+    const nPts = offsets.length;
+    const defaultCl = (() => {
+      const zIdx = offsets.findIndex(v => Math.abs(v) < 1e-6);
+      return zIdx >= 0 ? zIdx : Math.floor(nPts / 2);
+    })();
+    const clIndex = Number.isInteger(cfg.clIndex) && cfg.clIndex >= 0 && cfg.clIndex < nPts ? cfg.clIndex : defaultCl;
     const useFormation = Boolean(cfg.useFormation);
     const formStartRLIn = numOrNull(cfg.formStartRL);
     const gradePct = Number.isFinite(Number(cfg.gradePct)) ? Number(cfg.gradePct) : 0;
     const rowsIn = Array.isArray(cfg.rows) ? cfg.rows : [];
 
-    // Pass 1: Parse 3-wire Stadia (TOP/MID/BOT) + 5-point Cross-Section IS
+    // Pass 1: Parse 3-wire Stadia (TOP/MID/BOT) + Dynamic N-point Cross-Section IS
     const rows = rowsIn.map((r, idx) => {
       const bsTop = numOrNull(r.bsTop), bsMidIn = numOrNull(r.bsMid), bsBot = numOrNull(r.bsBot);
       const bsStadiaMid = (bsTop !== null && bsBot !== null) ? (bsTop + bsBot) / 2 : null;
@@ -1809,7 +1870,8 @@ body {
       const fsWireErrMm = (fsMidIn !== null && fsStadiaMid !== null) ? Math.abs(fsMidIn - fsStadiaMid) * 1000 : null;
       const fsWireOk = fsWireErrMm === null ? true : fsWireErrMm <= 3.0;
 
-      const isArr = [numOrNull(r.is1), numOrNull(r.is2), numOrNull(r.is3), numOrNull(r.is4), numOrNull(r.is5)];
+      const isArr = [];
+      for (let k = 0; k < nPts; k++) isArr.push(numOrNull(r[`is${k + 1}`]));
       const distManual = numOrNull(r.dist);
 
       return {
@@ -1819,7 +1881,7 @@ body {
         isArr, distManual, legDist: null, cumD: null, distDisplay: null,
         remarks: String(r.remarks || ''),
         unadjZ: null, corr: 0, adjZ: null, hiUnadj: null, hiAdj: null,
-        rlArr: [null, null, null, null, null],
+        rlArr: Array(nPts).fill(null),
         isControl: false, setupNum: null, chainage: parseChainageStr(r.pointId)
       };
     });
@@ -2074,13 +2136,13 @@ body {
           : ['No Ending TBM RL entered — using unadjusted HI & Z values directly.']
       },
       {
-        title: 'Step 4 — Calculate 5-Point Cross-Section Elevations (RL₁ to RL₅ — Slide 42)',
+        title: `Step 4 — Calculate ${nPts}-Point Cross-Section Elevations (RL₁ to RL_${nPts} — Slide 42)`,
         formulas: [
-          `At each station: RL_k = Active Adjusted HI − IS_k   (k = 1, 2, 3 [CL], 4, 5)`,
+          `At each station: RL_k = Active Adjusted HI − IS_k   (k = 1 … ${nPts}, CL = Pt ${clIndex + 1})`,
           ...crossSections.slice(0, 5).map(cs =>
             `${cs.pointId} (HI = ${fmt(cs.hi)}): RL = [${cs.rlArr.map(v => v !== null ? fmt(v) : '—').join(', ')}]`
           ),
-          `Total computed: ${crossSections.length} stations (${crossSections.length * 5} cross-section ground points).`
+          `Total computed: ${crossSections.length} stations (${crossSections.reduce((acc, cs) => acc + cs.rlArr.filter(v => v !== null).length, 0)} recorded cross-section ground points across ${nPts} columns).`
         ]
       },
       {
@@ -2094,8 +2156,9 @@ body {
       }
     ];
 
+    const totalXsPoints = crossSections.reduce((acc, cs) => acc + cs.rlArr.filter(v => v !== null).length, 0);
     return {
-      startRL, closeRL, offsets, clIndex, rows, controlRows,
+      startRL, closeRL, offsets, nPts, clIndex, totalXsPoints, rows, controlRows,
       misclosure, lastControlZ, totalControlD,
       sumBS, sumFS, sumBSClosed, sumFSClosed, bsMinusFs, lastMinusFirst, arithOk,
       wireWarnings, crossSections, centerlineProfile, longProfileRes, steps
@@ -2964,7 +3027,7 @@ body {
     const lp = ceRes && ceRes.longProfileRes;
     const pts = (lp && lp.profilePoints) || [];
     if (pts.length < 2) {
-      return '<div class="empty-chart">Enter TBM BS (TOP/MID/BOT) and at least 2 station rows with IS 3 (Centerline) readings to plot the Longitudinal Profile.</div>';
+      return `<div class="empty-chart">Enter TBM BS (TOP/MID/BOT) and at least 2 station rows with ${esc(lp?.clLabel || 'Centerline IS')} readings to plot the Longitudinal Profile.</div>`;
     }
 
     const exag = Number(vertExag) || 10;
@@ -3101,7 +3164,7 @@ body {
       : `Longitudinal Profile — Existing Ground along Centerline ${lp.clLabel} (${pts.length} Stations · ${fmt(lp.totalLength, 1)} m)`;
     const legendText = useForm
       ? 'Solid Black = Existing Ground (CL) · Dashed Red = Proposed Roadline/Formation · Red Shade = CUT · Blue Shade = FILL'
-      : 'Solid Black = Existing Ground Terrain (CL Pt 3) · Shaded Columns = Auto-Level Instrument Setups (L1, L2, ...)';
+      : `Solid Black = Existing Ground Terrain (${lp.clLabel}) · Shaded Columns = Auto-Level Instrument Setups (L1, L2, ...)`;
 
     return `<svg viewBox="0 0 ${W} ${H}" class="survey-svg" xmlns="http://www.w3.org/2000/svg">
       <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
@@ -3122,24 +3185,26 @@ body {
   }
 
   // =========================================================================
-  // 5B. MODULE 5 — MULTI-STATION CROSS-SECTION GRID (Exact Slide 43 Layout!)
+  // 5B. MODULE 5 — MULTI-STATION CROSS-SECTION GRID (Dynamic N-Point Slide 43 Layout!)
   // =========================================================================
   function renderCe321GridHtml(res) {
     const secs = res.crossSections || [];
-    if (secs.length === 0) return '<div class="empty-chart">Enter TBM BS (TOP/MID/BOT) &amp; Cross-Section IS 1–5 readings to generate station plots.</div>';
+    const nPts = res.nPts || (res.offsets ? res.offsets.length : 5);
+    const clIdx = Number.isInteger(res.clIndex) ? res.clIndex : Math.floor(nPts / 2);
+    if (secs.length === 0) return `<div class="empty-chart">Enter TBM BS (TOP/MID/BOT) &amp; Cross-Section IS 1–${nPts} readings to generate station plots.</div>`;
 
     return secs.map(cs => {
       const valid = cs.rlArr.map((v, idx) => ({ idx: idx + 1, off: cs.offsets[idx], rl: v })).filter(p => p.rl !== null);
-      if (valid.length < 2) return '';
-      const W = 264, H = 132;
-      const padL = 46, padR = 14, padT = 16, padB = 22;
+      if (valid.length < 1) return '';
+      const W = Math.max(264, 210 + nPts * 14), H = 136;
+      const padL = 46, padR = 16, padT = 16, padB = 22;
       const pW = W - padL - padR, pH = H - padT - padB;
       const ys = valid.map(p => p.rl);
       let minY = Math.floor((Math.min(...ys) - 0.15) * 4) / 4;
       let maxY = Math.ceil((Math.max(...ys) + 0.15) * 4) / 4;
       if (maxY - minY < 0.4) { minY -= 0.25; maxY += 0.25; }
 
-      const toX = idx => padL + ((idx - 1) / 4) * pW;
+      const toX = idx => nPts > 1 ? padL + ((idx - 1) / (nPts - 1)) * pW : (padL + pW / 2);
       const toY = v => padT + pH - ((v - minY) / (maxY - minY)) * pH;
       const linePts = valid.map(p => `${toX(p.idx).toFixed(1)},${toY(p.rl).toFixed(1)}`).join(' ');
 
@@ -3151,13 +3216,16 @@ body {
         grid += `<text x="${padL - 5}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="9">${fmt(val, 2)}</text>`;
       }
       let dots = '';
+      const clPtNum = clIdx + 1;
       for (const p of valid) {
-        dots += `<circle cx="${toX(p.idx).toFixed(1)}" cy="${toY(p.rl).toFixed(1)}" r="3.4" fill="${p.idx === 3 ? '#0f766e' : '#0284c7'}" stroke="#fff" stroke-width="1.1"/>`;
-        dots += `<text x="${toX(p.idx).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#334155" font-size="9" font-weight="700">${p.idx}${p.idx === 3 ? ' (CL)' : ''}</text>`;
+        const isCl = p.idx === clPtNum;
+        dots += `<circle cx="${toX(p.idx).toFixed(1)}" cy="${toY(p.rl).toFixed(1)}" r="3.4" fill="${isCl ? '#0f766e' : '#0284c7'}" stroke="#fff" stroke-width="1.1"/>`;
+        dots += `<text x="${toX(p.idx).toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="${isCl ? '#0f766e' : '#334155'}" font-size="8.8" font-weight="700">${p.idx}${isCl ? '(CL)' : ''}</text>`;
       }
 
-      const tblCells = cs.rlArr.map((v, k) => `<td class="${k === 2 ? 'cl-cell' : ''}">${v !== null ? fmt(v, 3) : '—'}</td>`).join('');
-      const offCells = cs.offsets.map((o, k) => `<td class="${k === 2 ? 'cl-cell' : ''}">${o > 0 ? '+' + o : o}m</td>`).join('');
+      const ptHeaders = cs.offsets.map((_, k) => `<th class="${k === clIdx ? 'cl-cell' : ''}">${k + 1}</th>`).join('');
+      const tblCells = cs.rlArr.map((v, k) => `<td class="${k === clIdx ? 'cl-cell' : ''}">${v !== null ? fmt(v, 3) : '—'}</td>`).join('');
+      const offCells = cs.offsets.map((o, k) => `<td class="${k === clIdx ? 'cl-cell' : ''}">${o > 0 ? '+' + o : o}m</td>`).join('');
 
       return `<div class="xs-mini-card">
         <div class="xs-mini-hdr">
@@ -3170,17 +3238,19 @@ body {
         <svg viewBox="0 0 ${W} ${H}" class="survey-svg" xmlns="http://www.w3.org/2000/svg">
           <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>
           ${grid}
-          <line x1="${toX(3).toFixed(1)}" y1="${padT}" x2="${toX(3).toFixed(1)}" y2="${padT + pH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>
-          <polyline points="${linePts}" fill="none" stroke="#0284c7" stroke-width="2.5"/>
+          <line x1="${toX(clPtNum).toFixed(1)}" y1="${padT}" x2="${toX(clPtNum).toFixed(1)}" y2="${padT + pH}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>
+          ${valid.length >= 2 ? `<polyline points="${linePts}" fill="none" stroke="#0284c7" stroke-width="2.5"/>` : ''}
           ${dots}
         </svg>
-        <table class="xs-mini-tbl">
-          <thead><tr><th>Pt</th><th>1</th><th>2</th><th class="cl-cell">3</th><th>4</th><th>5</th></tr></thead>
-          <tbody>
-            <tr><td>Off</td>${offCells}</tr>
-            <tr><td><strong>Z</strong></td>${tblCells}</tr>
-          </tbody>
-        </table>
+        <div style="overflow-x:auto;">
+          <table class="xs-mini-tbl">
+            <thead><tr><th>Pt</th>${ptHeaders}</tr></thead>
+            <tbody>
+              <tr><td>Off</td>${offCells}</tr>
+              <tr><td><strong>Z</strong></td>${tblCells}</tr>
+            </tbody>
+          </table>
+        </div>
       </div>`;
     }).join('');
   }
@@ -4037,35 +4107,109 @@ body {
 
   // =========================================================================
   // MODULE 5: COMBINED LONGITUDINAL PROFILE + CROSS-SECTION FIELD SHEET
+  // Dynamic N-Point IS & RL Columns (1..15) + Always-Visible Sticky Row Delete!
   // =========================================================================
+  function getCeOffsets() {
+    if (!Array.isArray(state.ce.offsets) || state.ce.offsets.length < 1) {
+      state.ce.offsets = [-10, -5, 0, 5, 10];
+    }
+    return state.ce.offsets;
+  }
+
+  function syncCeClSelect() {
+    const offs = getCeOffsets();
+    const nPts = offs.length;
+    if (!Number.isInteger(state.ce.clIndex) || state.ce.clIndex < 0 || state.ce.clIndex >= nPts) {
+      const zIdx = offs.findIndex(v => Math.abs(v) < 1e-6);
+      state.ce.clIndex = zIdx >= 0 ? zIdx : Math.floor(nPts / 2);
+    }
+    const sel = $('c_clIdx');
+    if (sel) {
+      sel.innerHTML = offs.map((o, idx) => {
+        const offTxt = o === 0 ? '0 m — CL' : `${o > 0 ? '+' : ''}${o} m`;
+        return `<option value="${idx}" ${idx === state.ce.clIndex ? 'selected' : ''}>Point ${idx + 1} (${offTxt})</option>`;
+      }).join('');
+      sel.value = String(state.ce.clIndex);
+    }
+    const lbl = $('c_offsetsLbl');
+    if (lbl) lbl.textContent = `Cross-Section Offsets (${nPts} Point${nPts === 1 ? '' : 's'} in m)`;
+    const cnt = $('c_colCount');
+    if (cnt) cnt.textContent = String(nPts);
+    const remBtn = $('c_remCol');
+    if (remBtn) remBtn.disabled = nPts <= 1;
+    const addBtn = $('c_addCol');
+    if (addBtn) addBtn.disabled = nPts >= 15;
+  }
+
+  function buildCeTableHeader() {
+    const offs = getCeOffsets();
+    const nPts = offs.length;
+    const clIdx = Number.isInteger(state.ce.clIndex) && state.ce.clIndex >= 0 && state.ce.clIndex < nPts ? state.ce.clIndex : Math.floor(nPts / 2);
+    const subCols = offs.map((o, k) => {
+      const tag = k === clIdx ? `${k + 1} (CL)` : `${k + 1}`;
+      return `<th class="subhdr" title="Offset ${o > 0 ? '+' : ''}${o} m">${tag}</th>`;
+    }).join('');
+    $('c_thead').innerHTML = `
+      <tr>
+        <th rowspan="2" class="sticky-del" title="Delete Station / TP / TBM">Del</th>
+        <th rowspan="2" class="sticky-pt">Point</th>
+        <th colspan="3">BS (Stadia / m)</th>
+        <th colspan="${nPts}">IS (Cross-Section Readings · ${nPts} pts)</th>
+        <th colspan="3">FS (Stadia / m)</th>
+        <th rowspan="2">HI (m)</th>
+        <th rowspan="2">Z (Ctrl)</th>
+        <th colspan="${nPts}">RL (Reduced Level / m · ${nPts} pts)</th>
+        <th rowspan="2">Dist. (m)</th>
+        <th rowspan="2">Remarks</th>
+      </tr>
+      <tr>
+        <th class="subhdr">TOP</th><th class="subhdr">MID</th><th class="subhdr">BOT</th>
+        ${subCols}
+        <th class="subhdr">TOP</th><th class="subhdr">MID</th><th class="subhdr">BOT</th>
+        ${subCols}
+      </tr>`;
+  }
+
+  function setCeOffsetsList(newOffs) {
+    const clean = (newOffs || []).map(Number).filter(Number.isFinite).slice(0, 15);
+    if (clean.length < 1) return;
+    state.ce.offsets = clean;
+    const zIdx = clean.findIndex(v => Math.abs(v) < 1e-6);
+    state.ce.clIndex = zIdx >= 0 ? zIdx : Math.floor(clean.length / 2);
+    $('c_offsets').value = clean.join(', ');
+    syncCeClSelect();
+    buildCeTableRows();
+    computeCeOnly();
+  }
+
   function buildCeTableRows() {
+    syncCeClSelect();
+    buildCeTableHeader();
+    const offs = getCeOffsets();
+    const nPts = offs.length;
+    const clIdx = state.ce.clIndex;
     const tb = $('c_tbody');
-    tb.innerHTML = state.ce.rows.map((r, i) => `
+    tb.innerHTML = state.ce.rows.map((r, i) => {
+      const isCells = offs.map((_, k) => `<td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is${k + 1}" value="${esc(r[`is${k + 1}`] ?? '')}" /></td>`).join('');
+      const rlCells = offs.map((_, k) => `<td class="num-out${k === clIdx ? ' rl-col' : ''}" data-out="rl${k + 1}">—</td>`).join('');
+      return `
       <tr data-row="${i}">
-        <td><input class="tbl-inp narrow" data-k="pointId" value="${esc(r.pointId ?? '')}" /></td>
+        <td class="sticky-del"><button type="button" class="del-row-btn visible-del" data-del="${i}" title="Delete ${esc(r.pointId || 'row')}">×</button></td>
+        <td class="sticky-pt"><input class="tbl-inp narrow" data-k="pointId" value="${esc(r.pointId ?? '')}" /></td>
         <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="bsTop" value="${esc(r.bsTop ?? '')}" /></td>
         <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="bsMid" value="${esc(r.bsMid ?? '')}" /></td>
         <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="bsBot" value="${esc(r.bsBot ?? '')}" /></td>
-        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is1" value="${esc(r.is1 ?? '')}" /></td>
-        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is2" value="${esc(r.is2 ?? '')}" /></td>
-        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is3" value="${esc(r.is3 ?? '')}" /></td>
-        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is4" value="${esc(r.is4 ?? '')}" /></td>
-        <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="is5" value="${esc(r.is5 ?? '')}" /></td>
+        ${isCells}
         <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="fsTop" value="${esc(r.fsTop ?? '')}" /></td>
         <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="fsMid" value="${esc(r.fsMid ?? '')}" /></td>
         <td><input class="tbl-inp narrow" type="number" step="0.001" data-k="fsBot" value="${esc(r.fsBot ?? '')}" /></td>
         <td class="num-out hi-col" data-out="hi">—</td>
         <td class="num-out rl-col" data-out="ctrlZ">—</td>
-        <td class="num-out" data-out="rl1">—</td>
-        <td class="num-out" data-out="rl2">—</td>
-        <td class="num-out rl-col" data-out="rl3">—</td>
-        <td class="num-out" data-out="rl4">—</td>
-        <td class="num-out" data-out="rl5">—</td>
+        ${rlCells}
         <td><input class="tbl-inp narrow" type="number" step="0.1" data-k="dist" value="${esc(r.dist ?? '')}" /></td>
         <td><input class="tbl-inp txt" data-k="remarks" value="${esc(r.remarks ?? '')}" /></td>
-        <td><button type="button" class="del-row-btn" data-del="${i}">×</button></td>
-      </tr>
-    `).join('');
+      </tr>`;
+    }).join('');
 
     tb.querySelectorAll('input').forEach(inp => {
       inp.addEventListener('input', () => {
@@ -4076,7 +4220,8 @@ body {
     });
     tb.querySelectorAll('.del-row-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.ce.rows.splice(Number(btn.dataset.del), 1);
+        const idx = Number(btn.dataset.del);
+        state.ce.rows.splice(idx, 1);
         buildCeTableRows();
         computeCeOnly();
       });
@@ -4086,15 +4231,32 @@ body {
   function computeCeOnly() {
     state.ce.startRL = $('c_startRL').value;
     state.ce.closingRL = $('c_closeRL').value;
-    state.ce.clIndex = Number($('c_clIdx').value) || 2;
+    const prevCl = state.ce.clIndex;
+    const parsedCl = Number($('c_clIdx').value);
+    if (Number.isInteger(parsedCl) && parsedCl >= 0 && parsedCl < getCeOffsets().length) {
+      state.ce.clIndex = parsedCl;
+    }
     state.ce.useFormation = $('c_useForm').checked;
     state.ce.formStartRL = $('c_formStart').value;
     state.ce.gradePct = $('c_grade').value;
     $('c_formStartWrap').style.opacity = state.ce.useFormation ? '1' : '0.45';
     $('c_gradeWrap').style.opacity = state.ce.useFormation ? '1' : '0.45';
 
-    const offArr = String($('c_offsets').value || '-10,-5,0,5,10').split(',').map(s => Number(s.trim()));
-    if (offArr.length === 5 && offArr.every(Number.isFinite)) state.ce.offsets = offArr;
+    const rawOffTxt = String($('c_offsets').value || '');
+    const offArr = rawOffTxt.split(',').map(s => s.trim()).filter(s => s !== '').map(Number);
+    if (offArr.length >= 1 && offArr.length <= 15 && offArr.every(Number.isFinite)) {
+      const lenChanged = offArr.length !== getCeOffsets().length;
+      state.ce.offsets = offArr;
+      if (lenChanged) {
+        const zIdx = offArr.findIndex(v => Math.abs(v) < 1e-6);
+        state.ce.clIndex = zIdx >= 0 ? zIdx : Math.floor(offArr.length / 2);
+        buildCeTableRows();
+      } else if (prevCl !== state.ce.clIndex) {
+        buildCeTableHeader();
+      } else {
+        syncCeClSelect();
+      }
+    }
 
     const res = M.solveCe321Sheet(state.ce);
     state.lastCeRes = res;
@@ -4107,8 +4269,12 @@ body {
       tr.classList.toggle('ctrl-row', r.isControl);
       tr.querySelector('[data-out="hi"]').textContent = r.hiAdj !== null ? M.fmt(r.hiAdj) : '';
       tr.querySelector('[data-out="ctrlZ"]').textContent = r.adjZ !== null ? M.fmt(r.adjZ) : '';
-      for (let k = 0; k < 5; k++) {
-        tr.querySelector(`[data-out="rl${k + 1}"]`).textContent = r.rlArr[k] !== null ? M.fmt(r.rlArr[k]) : '';
+      for (let k = 0; k < res.nPts; k++) {
+        const cell = tr.querySelector(`[data-out="rl${k + 1}"]`);
+        if (cell) {
+          cell.textContent = r.rlArr[k] !== null ? M.fmt(r.rlArr[k]) : '';
+          cell.classList.toggle('rl-col', k === res.clIndex);
+        }
       }
       const bsMidInp = tr.querySelector('input[data-k="bsMid"]');
       const fsMidInp = tr.querySelector('input[data-k="fsMid"]');
@@ -4136,7 +4302,7 @@ body {
       res.misclosure !== null
         ? { label: 'Loop Misclosure (Adj.)', value: `${M.fmtSigned(res.misclosure * 1000, 1)} mm`, sub: `Comp ${M.fmt(res.lastControlZ)} vs Known ${M.fmt(res.closeRL)} m`, cls: Math.abs(res.misclosure * 1000) <= 15 ? 'green' : 'amber' }
         : { label: 'Start TBM RL', value: `${M.fmt(res.startRL)} m`, sub: 'Enter Ending TBM for adjustment' },
-      { label: 'Stations & Elevations', value: `${res.crossSections.length} Stns`, sub: `${res.crossSections.length * 5} XS RLs + CL Long Profile`, cls: 'green' }
+      { label: 'Stations & Elevations', value: `${res.crossSections.length} Stns · ${res.nPts} Cols`, sub: `${res.totalXsPoints} XS RLs + CL Long Profile`, cls: 'green' }
     ]);
 
     // 2. Output 1: HI & Z Control Table (Slide 41 -> 42)
@@ -4195,12 +4361,12 @@ body {
         state.xs.station = cs.pointId;
         state.xs.inputMode = 'hi';
         state.xs.hi = Number(cs.hi.toFixed(3));
-        const clVal = cs.rlArr[2] !== null ? cs.rlArr[2] : cs.rlArr.find(v => v !== null);
+        const clVal = cs.rlArr[res.clIndex] !== null ? cs.rlArr[res.clIndex] : cs.rlArr.find(v => v !== null);
         state.xs.formRL = Number((clVal || 10).toFixed(3));
         state.xs.points = cs.offsets.map((off, idx) => ({
           offset: off,
           reading: cs.isArr[idx] !== null ? cs.isArr[idx] : '',
-          label: idx === 2 ? 'CL' : `Pt ${idx + 1}`
+          label: idx === res.clIndex ? 'CL' : `Pt ${idx + 1}`
         }));
         $('x_station').value = state.xs.station;
         $('x_mode').value = 'hi';
@@ -4261,7 +4427,11 @@ body {
       }
     } else if (activeTab === 'tab-ce321' && state.lastCeRes) {
       fname = 'combined-long-profile-cross-section.csv';
-      lines.push(['Point_ID', 'BS_Top', 'BS_Mid', 'BS_Bot', 'IS1', 'IS2', 'IS3_CL', 'IS4', 'IS5', 'FS_Top', 'FS_Mid', 'FS_Bot', 'HI_Unadj', 'HI_Adj', 'Unadj_Z', 'Adj_Z', 'RL1', 'RL2', 'RL3_CL', 'RL4', 'RL5', 'Leg_Dist', 'Cum_Dist', 'Remarks']);
+      const nPts = state.lastCeRes.nPts || 5;
+      const clIdx = state.lastCeRes.clIndex;
+      const isHdrs = Array.from({ length: nPts }, (_, k) => k === clIdx ? `IS${k + 1}_CL` : `IS${k + 1}`);
+      const rlHdrs = Array.from({ length: nPts }, (_, k) => k === clIdx ? `RL${k + 1}_CL` : `RL${k + 1}`);
+      lines.push(['Point_ID', 'BS_Top', 'BS_Mid', 'BS_Bot', ...isHdrs, 'FS_Top', 'FS_Mid', 'FS_Bot', 'HI_Unadj', 'HI_Adj', 'Unadj_Z', 'Adj_Z', ...rlHdrs, 'Leg_Dist', 'Cum_Dist', 'Remarks']);
       state.lastCeRes.rows.forEach(r => lines.push([
         r.pointId, r.bsTop ?? '', r.bsMid !== null ? r.bsMid.toFixed(3) : '', r.bsBot ?? '',
         ...r.isArr.map(v => v ?? ''),
@@ -4478,6 +4648,26 @@ body {
       $(id).addEventListener('input', computeCeOnly);
       $(id).addEventListener('change', computeCeOnly);
     });
+    $('c_addCol').addEventListener('click', () => {
+      const cur = [...getCeOffsets()];
+      if (cur.length >= 15) return;
+      const step = cur.length >= 2 ? (cur[cur.length - 1] - cur[cur.length - 2]) : 5;
+      const nextVal = Number((cur[cur.length - 1] + (step || 5)).toFixed(2));
+      cur.push(nextVal);
+      setCeOffsetsList(cur);
+    });
+    $('c_remCol').addEventListener('click', () => {
+      const cur = [...getCeOffsets()];
+      if (cur.length <= 1) return;
+      cur.pop();
+      setCeOffsetsList(cur);
+    });
+    document.querySelectorAll('button[data-ce-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const vals = btn.dataset.cePreset.split(',').map(Number).filter(Number.isFinite);
+        setCeOffsetsList(vals);
+      });
+    });
     $('c_addRow').addEventListener('click', () => {
       const chs = state.ce.rows.map(r => {
         const m = /^(\d+)\+(\d+(?:\.\d+)?)$/.exec(String(r.pointId || '').trim());
@@ -4533,7 +4723,7 @@ body {
           station: p.station, chainage: p.chainage,
           bs: '', is: idx < cl.length - 1 ? Number((hiRef - p.rl).toFixed(3)) : '',
           fs: idx === cl.length - 1 ? Number((hiRef - p.rl).toFixed(3)) : '',
-          remarks: 'CL (Pt 3)'
+          remarks: `CL (Pt ${(state.lastCeRes?.clIndex ?? 2) + 1})`
         }))
       ];
       $('l_startRL').value = state.long.startRL;
