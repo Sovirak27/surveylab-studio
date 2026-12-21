@@ -1212,6 +1212,92 @@ body {
         <div id="c_checkBanner" class="check-banner"></div>
       </div>
 
+      <!-- SEPARATE TABLE: CLOSED-LOOP BENCHMARK LEVELING & ELEVATION ADJUSTMENT (SLIDE 30 & EXCEL FORMAT) -->
+      <div class="card" id="bmLoopCard">
+        <div class="card-hdr">
+          <div class="card-title">🎯 Closed-Loop Benchmark Leveling &amp; Elevation Adjustment Table (Slide 30 / Excel Format)</div>
+          <div class="toolbar">
+            <button type="button" class="btn btn-teal btn-sm" id="bm_syncAuto">🔄 Auto-Sync from Main Sheet</button>
+            <button type="button" class="btn btn-primary btn-sm" id="bm_copyEdit">✏️ Edit / Add Return-Loop Rows</button>
+            <button type="button" class="btn btn-sm" id="bm_loadExcel">Load Excel Loop (72.49 m)</button>
+            <button type="button" class="btn btn-sm" id="bm_loadSlide30">Load Slide 30 (km)</button>
+            <button type="button" class="btn btn-sm" id="bm_exportCsv">⬇ Export Loop CSV</button>
+          </div>
+        </div>
+
+        <div class="param-bar">
+          <div class="field">
+            <label for="bm_mode">Table Data Source</label>
+            <select id="bm_mode">
+              <option value="sync_all" selected>Auto-Sync: All Points (TBM + Stations + TPs — Excel Format)</option>
+              <option value="sync_ctrl">Auto-Sync: Control Points Only (TBM &amp; TPs — Slide 30)</option>
+              <option value="manual">Manual / Standalone Benchmark Loop Table (Editable)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bm_order">Allowable Error Standard</label>
+            <select id="bm_order">
+              <option value="2nd_c2" selected>2nd Order, Class II (0.008√K m)</option>
+              <option value="1st_c2">1st Order, Class II (0.004√K m)</option>
+              <option value="2nd_c1">2nd Order, Class I (0.006√K m)</option>
+              <option value="3rd">3rd Order (0.012√K m)</option>
+              <option value="4th">4th Order / Rough (0.024√K m)</option>
+              <option value="fixed">Fixed Allowable Limit (Slide 30)</option>
+            </select>
+          </div>
+          <div class="field" id="bm_fixedWrap" style="display:none;">
+            <label for="bm_fixedAllow">Fixed Allowable Limit (m)</label>
+            <input type="number" id="bm_fixedAllow" value="0.008" step="0.001" />
+          </div>
+          <div class="field">
+            <label for="bm_unit">Distance Unit</label>
+            <select id="bm_unit">
+              <option value="m" selected>Meters (m)</option>
+              <option value="km">Kilometers (km — Slide 30)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bm_closeTarget">Fixed Closing BM z₀ (blank = Start TBM)</label>
+            <input type="number" id="bm_closeTarget" value="" step="0.001" placeholder="Auto = Start TBM" />
+          </div>
+        </div>
+
+        <div id="bm_manualBar" class="xs-col-bar" style="display:none;background:#f0fdf4;border-color:#bbf7d0;">
+          <span class="xs-col-bar-lbl" style="color:#166534;"><strong>Manual Benchmark Loop Editor:</strong> Edit any Point, Distance, or Field Elevation <em>z</em> directly!</span>
+          <button type="button" class="btn btn-sm btn-primary" id="bm_addRow">+ Add Point / TP / Closing TBM</button>
+          <button type="button" class="btn btn-sm btn-danger" id="bm_clearManual">Clear</button>
+        </div>
+
+        <div class="kpi-grid" id="bm_kpis"></div>
+
+        <div class="table-wrap">
+          <table class="fb-table bm-adj-table">
+            <thead>
+              <tr>
+                <th id="bm_thDel" style="display:none;width:36px;">Del</th>
+                <th>POINT</th>
+                <th id="bm_thDist">DISTANCE (m)</th>
+                <th id="bm_thCum">CUMULATIVE d (m)</th>
+                <th>FIELD ELE. z (m)</th>
+                <th>CORRECTION C = (d/D)·E (m)</th>
+                <th>ADJUSTED ELE. Z = z − C (m)</th>
+                <th>REMARKS</th>
+              </tr>
+            </thead>
+            <tbody id="bm_tbody"></tbody>
+            <tfoot id="bm_tfoot"></tfoot>
+          </table>
+        </div>
+
+        <div id="bm_checkBanner" class="check-banner"></div>
+
+        <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn" data-toggle-steps="bm_steps">📝 Show Benchmark Loop Adjustment Steps</button>
+          <span style="font-size:11.5px;color:var(--text-muted);">Formula: <code>E = z_end − z₀</code> · <code>C = (d / D) × E</code> · <code>Z = z − C</code> · Closed back to Starting TBM!</span>
+        </div>
+        <div class="steps-panel" id="bm_steps"></div>
+      </div>
+
       <!-- OUTPUT 2: LONGITUDINAL PROFILE PLOT DIRECTLY FROM CL (SLIDES 36–37) -->
       <div class="card">
         <div class="card-hdr">
@@ -2611,8 +2697,247 @@ body {
       triangles: [
         { name: 'Slide Example (Δ ABC)', a: 12, b: 7, angleC: 77 }
       ]
+    },
+    bmExcel72: {
+      unit: 'm',
+      orderMode: '2nd_c2',
+      fixedAllow: 0.008,
+      fixedCloseRL: '',
+      rows: [
+        { point: 'TBM', dist: '', z: 10.690, remarks: 'Fixed' },
+        { point: 'IS1 (0+000)', dist: 5.62, z: 10.594, remarks: '' },
+        { point: 'IS2 (0+007)', dist: 7.00, z: 10.638, remarks: '' },
+        { point: 'IS3 (0+014)', dist: 7.00, z: 10.664, remarks: '' },
+        { point: 'IS4 (0+021)', dist: 7.00, z: 10.689, remarks: '' },
+        { point: 'IS5 (0+028)', dist: 7.00, z: 10.691, remarks: '' },
+        { point: 'IS6 (0+035)', dist: 7.00, z: 10.709, remarks: '' },
+        { point: 'TP1', dist: 13.87, z: 10.724, remarks: '' },
+        { point: 'TBM', dist: 18.00, z: 10.689, remarks: 'Closed to Fixed Datum' }
+      ]
+    },
+    bmSlide30: {
+      unit: 'km',
+      orderMode: 'fixed',
+      fixedAllow: 0.008,
+      fixedCloseRL: '',
+      rows: [
+        { point: '20', dist: '', z: 16.263, remarks: 'Fixed' },
+        { point: '201', dist: 0.8, z: 17.242, remarks: '' },
+        { point: '202', dist: 1.6, z: 12.297, remarks: '' },
+        { point: '203', dist: 0.6, z: 14.227, remarks: '' },
+        { point: '20', dist: 1.7, z: 16.258, remarks: 'Closed to Fixed Datum' }
+      ]
     }
   };
+
+  // =========================================================================
+  // MODULE 5B: CLOSED-LOOP BENCHMARK LEVELING & ELEVATION ADJUSTMENT TABLE
+  // Exact Slide 30 & Excel Format: C = (d/D)*E, Z = z - C, Allowable = k√K
+  // =========================================================================
+  function solveBenchmarkLoop(cfg) {
+    const unit = cfg.unit === 'km' ? 'km' : 'm';
+    const orderMode = cfg.orderMode || '2nd_c2';
+    const fixedAllow = Number.isFinite(Number(cfg.fixedAllow)) && Number(cfg.fixedAllow) > 0 ? Number(cfg.fixedAllow) : 0.008;
+    const rawRows = Array.isArray(cfg.rows) ? cfg.rows : [];
+
+    // 1. Parse rows & cumulative distance d
+    let cumD = 0;
+    const rows = rawRows.map((r, i) => {
+      const dist = i === 0 ? null : numOrNull(r.dist);
+      if (i > 0 && dist !== null && dist > 0) cumD += dist;
+      const z = numOrNull(r.z);
+      return {
+        idx: i,
+        point: String(r.point ?? `Pt ${i + 1}`),
+        dist,
+        cumD: i === 0 ? 0 : cumD,
+        z,
+        corr: null,
+        corrFormula: '',
+        adjZ: null,
+        remarks: String(r.remarks ?? '')
+      };
+    });
+
+    const totalD = cumD;
+    const totalDkm = unit === 'km' ? totalD : totalD / 1000;
+    const firstZ = rows.length > 0 ? rows[0].z : null;
+    // Prefer an explicitly flagged closing BM row (when trailing side-shots exist), else the last row
+    let closeIdx = rows.length - 1;
+    for (let i = rows.length - 1; i >= 1; i--) {
+      if (rawRows[i] && rawRows[i].isClosing) { closeIdx = i; break; }
+    }
+    const closeRow = closeIdx >= 1 ? rows[closeIdx] : null;
+    const closeD = closeRow && closeRow.cumD > 0 ? closeRow.cumD : totalD;
+    const closeDkm = unit === 'km' ? closeD : closeD / 1000;
+    const z0 = numOrNull(cfg.fixedCloseRL) !== null ? numOrNull(cfg.fixedCloseRL) : firstZ;
+    const zEnd = closeRow ? closeRow.z : null;
+
+    // Misclosure E = z_measured_end - z0_known
+    const misclosure = (zEnd !== null && z0 !== null) ? (zEnd - z0) : null;
+
+    // Allowable Error per Survey Order (K = Closing Loop Distance in km)
+    let allowErr = null;
+    let orderLabel = '';
+    if (orderMode === '1st_c2') {
+      allowErr = 0.004 * Math.sqrt(Math.max(0, closeDkm));
+      orderLabel = '1st Order, Class II (0.004√K)';
+    } else if (orderMode === '2nd_c1') {
+      allowErr = 0.006 * Math.sqrt(Math.max(0, closeDkm));
+      orderLabel = '2nd Order, Class I (0.006√K)';
+    } else if (orderMode === '2nd_c2') {
+      allowErr = 0.008 * Math.sqrt(Math.max(0, closeDkm));
+      orderLabel = '2nd Order, Class II (0.008√K)';
+    } else if (orderMode === '3rd') {
+      allowErr = 0.012 * Math.sqrt(Math.max(0, closeDkm));
+      orderLabel = '3rd Order (0.012√K)';
+    } else if (orderMode === '4th') {
+      allowErr = 0.024 * Math.sqrt(Math.max(0, closeDkm));
+      orderLabel = '4th Order / Rough (0.024√K)';
+    } else {
+      allowErr = fixedAllow;
+      orderLabel = `Fixed Limit (${fmt(fixedAllow, 4)} m)`;
+    }
+
+    const pass = (misclosure !== null && allowErr !== null) ? (Math.abs(misclosure) <= allowErr + 1e-9) : null;
+
+    // 2. Proportional Correction C = (d / D) * E  and  Adjusted Elevation Z = z - C
+    const decD = unit === 'km' ? 1 : 2;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (i === 0) {
+        r.corr = null;
+        r.adjZ = r.z;
+        if (!r.remarks) r.remarks = 'Fixed';
+      } else if (r.z !== null && misclosure !== null && closeD > 0) {
+        const effD = Math.min(r.cumD, closeD);
+        r.corr = (effD / closeD) * misclosure;
+        r.adjZ = r.z - r.corr;
+        r.corrFormula = `${fmt(effD, decD)}/${fmt(closeD, decD)} × (${fmtSigned(misclosure, 3)})`;
+      } else {
+        r.corr = 0;
+        r.adjZ = r.z;
+      }
+    }
+
+    const steps = [
+      {
+        title: 'Step 1 — Total Loop Distance (D) & Closing Error / Misclosure (E)',
+        formulas: [
+          `Total Distance D = ${fmt(totalD, decD)} ${unit}  ⇒  K = ${fmt(totalDkm, 5)} km`,
+          misclosure !== null
+            ? `Misclosure E = z_end − z₀ = ${fmt(zEnd, 3)} − ${fmt(z0, 3)} = ${fmtSigned(misclosure, 4)} m (${fmtSigned(misclosure * 1000, 1)} mm)`
+            : 'Enter starting fixed TBM elevation and closing TBM elevation to calculate Misclosure E.'
+        ]
+      },
+      {
+        title: `Step 2 — Allowable Error Check (${orderLabel})`,
+        formulas: [
+          orderMode === 'fixed'
+            ? `Allowable Error = ±${fmt(allowErr, 4)} m (±${fmt(allowErr * 1000, 1)} mm)`
+            : `Allowable Error = ${orderLabel.split('(')[1].replace(')', '')} = ${fmt(allowErr, 4)} m (${fmt(allowErr * 1000, 2)} mm)`,
+          pass !== null
+            ? `Check: |E| = ${fmt(Math.abs(misclosure), 4)} m ${pass ? '≤' : '>'} ${fmt(allowErr, 4)} m  ⇒  ${pass ? 'PASS ✓ (Acceptable — proceed with adjustment)' : 'FAIL ✕ (Exceeds allowable error — re-level required!)'}`
+            : '—'
+        ]
+      },
+      {
+        title: 'Step 3 — Proportional Elevation Adjustment: C = (d / D) × E  and  Z = z − C',
+        formulas: rows.slice(1).filter(r => r.corr !== null).map(r =>
+          `${r.point} (d = ${fmt(r.cumD, decD)} ${unit}): C = ${r.corrFormula} = ${fmtSigned(r.corr, 5)} m  ⇒  Z = ${fmt(r.z, 3)} − (${fmtSigned(r.corr, 5)}) = ${fmt(r.adjZ, 4)} m`
+        )
+      }
+    ];
+
+    return {
+      unit, orderMode, orderLabel, totalD: closeD, totalDkm: closeDkm, fullSpanD: totalD,
+      firstZ, z0, zEnd, closeIdx,
+      misclosure, allowErr, pass, rows, steps
+    };
+  }
+
+  function buildBmRowsFromCeRes(ceRes, scope) {
+    if (!ceRes || !Array.isArray(ceRes.rows) || ceRes.rows.length === 0) return [];
+    const out = [];
+    let unadjActiveHI = null;
+    let prevCh = null;
+    let isCounter = 0;
+    const clIdx = ceRes.clIndex ?? 2;
+
+    if (scope === 'ctrl') {
+      for (let i = 0; i < ceRes.controlRows.length; i++) {
+        const c = ceRes.controlRows[i];
+        const isFirst = i === 0;
+        const isLast = i === ceRes.controlRows.length - 1 && ceRes.controlRows.length > 1;
+        out.push({
+          point: c.pointId,
+          dist: isFirst ? '' : (c.legDist !== null ? Number(c.legDist.toFixed(2)) : 15),
+          z: c.unadjZ !== null ? Number(c.unadjZ.toFixed(3)) : '',
+          isClosing: isLast,
+          remarks: isFirst ? 'Fixed' : (isLast ? 'Closed to Fixed Datum' : (c.remarks || ''))
+        });
+      }
+      return out;
+    }
+
+    // Scope = 'all' (TBM + Stations + TPs — exact Excel layout!)
+    // Preserve cumulative chainage smoothly across TPs (NEVER double-count chainage after TP!)
+    const lastCtrlIdx = ceRes.rows.reduce((acc, r, idx) => (idx > 0 && r.isControl ? idx : acc), -1);
+    for (let i = 0; i < ceRes.rows.length; i++) {
+      const r = ceRes.rows[i];
+      if (i === 0) {
+        if (r.hiUnadj !== null) unadjActiveHI = r.hiUnadj;
+        out.push({
+          point: r.pointId,
+          dist: '',
+          z: r.unadjZ !== null ? Number(r.unadjZ.toFixed(3)) : Number(ceRes.startRL.toFixed(3)),
+          remarks: 'Fixed'
+        });
+        continue;
+      }
+
+      if (r.isControl) {
+        const isClosingCtrl = i === lastCtrlIdx;
+        // Prefer manual dist or FS stadia sight distance (never inflated cumulative chainage)
+        const legD = r.distManual !== null
+          ? r.distManual
+          : (r.fsDist !== null ? r.fsDist : (r.legDist !== null ? Math.min(r.legDist, 50) : 15));
+        out.push({
+          point: r.pointId,
+          dist: Number((legD || 0).toFixed(2)),
+          z: r.unadjZ !== null ? Number(r.unadjZ.toFixed(3)) : '',
+          isClosing: isClosingCtrl,
+          remarks: isClosingCtrl ? 'Closed to Fixed Datum' : (r.remarks || '')
+        });
+        if (r.hiUnadj !== null) unadjActiveHI = r.hiUnadj;
+        continue;
+      }
+
+      const clIs = r.isArr[clIdx] !== null ? r.isArr[clIdx] : r.isArr.find(v => v !== null);
+      if (clIs !== null && unadjActiveHI !== null) {
+        isCounter++;
+        const fieldZ = unadjActiveHI - clIs;
+        let legD = 15;
+        if (r.distManual !== null) {
+          legD = r.distManual;
+        } else if (r.chainage !== null && prevCh !== null && r.chainage > prevCh) {
+          legD = r.chainage - prevCh;
+        } else if (isCounter === 1 && ceRes.rows[0].bsDist !== null) {
+          legD = ceRes.rows[0].bsDist;
+        } else if (r.chainage !== null && prevCh === null) {
+          legD = r.chainage > 0 ? Math.min(r.chainage, 25) : 15;
+        }
+        if (r.chainage !== null) prevCh = r.chainage;
+        out.push({
+          point: `IS${isCounter} (${r.pointId})`,
+          dist: Number(legD.toFixed(2)),
+          z: Number(fieldZ.toFixed(3)),
+          remarks: r.remarks || ''
+        });
+      }
+    }
+    return out;
+  }
 
   global.SurveyMath = {
     fmt,
@@ -2625,6 +2950,8 @@ body {
     solveGridVolume,
     solveLandAreaTrig,
     solveCe321Sheet,
+    solveBenchmarkLoop,
+    buildBmRowsFromCeRes,
     SAMPLES
   };
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3510,13 +3837,15 @@ body {
     grid: JSON.parse(JSON.stringify(M.SAMPLES.gridSlideExample)),
     area: JSON.parse(JSON.stringify(M.SAMPLES.landAreaRadial)),
     ce: JSON.parse(JSON.stringify(M.SAMPLES.ce321Slide42)),
+    bm: { mode: 'sync_all', ...JSON.parse(JSON.stringify(M.SAMPLES.bmExcel72)) },
     lastDiffRes: null,
     lastLongRes: null,
     lastXsRes: null,
     lastVolRes: null,
     lastGridRes: null,
     lastAreaRes: null,
-    lastCeRes: null
+    lastCeRes: null,
+    lastBmRes: null
   };
 
   function esc(str) {
@@ -4379,6 +4708,182 @@ body {
     });
 
     renderSteps('c_steps', res.steps);
+
+    // 5. Auto-update Closed-Loop Benchmark Leveling & Adjustment Table if synced to Main Sheet
+    if (state.bm.mode === 'sync_all' || state.bm.mode === 'sync_ctrl') {
+      computeBmOnly(true);
+    }
+  }
+
+  // =========================================================================
+  // MODULE 5B: CLOSED-LOOP BENCHMARK LEVELING & ELEVATION ADJUSTMENT TABLE
+  // Exact Slide 30 & Excel Sheet Format: C = (d/D)*E, Z = z - C, Allowable = k√K
+  // =========================================================================
+  function buildBmTableRows() {
+    const isManual = state.bm.mode === 'manual';
+    $('bm_thDel').style.display = isManual ? '' : 'none';
+    $('bm_manualBar').style.display = isManual ? 'flex' : 'none';
+    const unit = state.bm.unit === 'km' ? 'km' : 'm';
+    $('bm_thDist').textContent = `DISTANCE (${unit})`;
+    $('bm_thCum').textContent = `CUMULATIVE d (${unit})`;
+
+    const tb = $('bm_tbody');
+    if (isManual) {
+      tb.innerHTML = (state.bm.rows || []).map((r, i) => `
+        <tr data-row="${i}" class="${i === 0 || i === state.bm.rows.length - 1 ? 'ctrl-row' : ''}">
+          <td><button type="button" class="del-row-btn visible-del" data-bmdel="${i}" title="Delete row">×</button></td>
+          <td><input class="tbl-inp txt" style="min-width:104px;" data-bmk="point" value="${esc(r.point ?? '')}" /></td>
+          <td>${i === 0 ? '<span style="color:#94a3b8;">—</span>' : `<input class="tbl-inp narrow" type="number" step="any" data-bmk="dist" value="${esc(r.dist ?? '')}" />`}</td>
+          <td class="num-out" data-bmout="cumD">0.00</td>
+          <td><input class="tbl-inp narrow" type="number" step="0.001" data-bmk="z" value="${esc(r.z ?? '')}" /></td>
+          <td class="num-out" data-bmout="corr">—</td>
+          <td class="num-out rl-col" data-bmout="adjZ">—</td>
+          <td><input class="tbl-inp txt" style="min-width:128px;" data-bmk="remarks" value="${esc(r.remarks ?? '')}" /></td>
+        </tr>`).join('');
+
+      tb.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const idx = Number(inp.closest('tr').dataset.row);
+          state.bm.rows[idx][inp.dataset.bmk] = inp.value;
+          computeBmOnly(false);
+        });
+      });
+      tb.querySelectorAll('.del-row-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.bm.rows.splice(Number(btn.dataset.bmdel), 1);
+          buildBmTableRows();
+          computeBmOnly(false);
+        });
+      });
+    }
+  }
+
+  function computeBmOnly(rebuildSyncRows) {
+    state.bm.mode = $('bm_mode').value;
+    state.bm.orderMode = $('bm_order').value;
+    state.bm.fixedAllow = $('bm_fixedAllow').value;
+    state.bm.unit = $('bm_unit').value;
+    state.bm.fixedCloseRL = $('bm_closeTarget').value;
+    $('bm_fixedWrap').style.display = state.bm.orderMode === 'fixed' ? '' : 'none';
+
+    const isManual = state.bm.mode === 'manual';
+    $('bm_thDel').style.display = isManual ? '' : 'none';
+    $('bm_manualBar').style.display = isManual ? 'flex' : 'none';
+    const unit = state.bm.unit === 'km' ? 'km' : 'm';
+    $('bm_thDist').textContent = `DISTANCE (${unit})`;
+    $('bm_thCum').textContent = `CUMULATIVE d (${unit})`;
+
+    let rowsToSolve = state.bm.rows;
+    let effectiveCloseTarget = state.bm.fixedCloseRL;
+    if (!isManual && state.lastCeRes) {
+      const scope = state.bm.mode === 'sync_ctrl' ? 'ctrl' : 'all';
+      rowsToSolve = M.buildBmRowsFromCeRes(state.lastCeRes, scope);
+      if (effectiveCloseTarget === '' && state.lastCeRes.closeRL !== null) {
+        effectiveCloseTarget = state.lastCeRes.closeRL;
+      }
+    }
+
+    const res = M.solveBenchmarkLoop({
+      unit: state.bm.unit,
+      orderMode: state.bm.orderMode,
+      fixedAllow: state.bm.fixedAllow,
+      fixedCloseRL: effectiveCloseTarget,
+      rows: rowsToSolve
+    });
+    state.lastBmRes = res;
+
+    const decD = unit === 'km' ? 2 : 2;
+    const tb = $('bm_tbody');
+
+    if (isManual) {
+      if (rebuildSyncRows) buildBmTableRows();
+      const trs = tb.querySelectorAll('tr');
+      res.rows.forEach((r, i) => {
+        const tr = trs[i];
+        if (!tr) return;
+        const cD = tr.querySelector('[data-bmout="cumD"]');
+        const cC = tr.querySelector('[data-bmout="corr"]');
+        const cZ = tr.querySelector('[data-bmout="adjZ"]');
+        if (cD) cD.textContent = M.fmt(r.cumD, decD);
+        if (cC) {
+          cC.innerHTML = i === 0
+            ? ''
+            : (r.corr !== null
+              ? `<div>${M.fmtSigned(r.corr, 5)}</div><div style="font-size:10px;color:#64748b;font-weight:500;">${esc(r.corrFormula)}</div>`
+              : '—');
+        }
+        if (cZ) cZ.textContent = r.adjZ !== null ? M.fmt(r.adjZ, 4) : '—';
+      });
+    } else {
+      tb.innerHTML = res.rows.map((r, i) => {
+        const isFirst = i === 0;
+        const isClosing = i === res.closeIdx && res.rows.length > 1;
+        const corrCell = isFirst
+          ? ''
+          : (r.corr !== null
+            ? `<div><strong>${M.fmtSigned(r.corr, 5)}</strong></div><div style="font-size:10px;color:#64748b;font-weight:500;">${esc(r.corrFormula)}</div>`
+            : '—');
+        return `
+          <tr class="${isFirst || isClosing ? 'ctrl-row' : ''}">
+            <td style="text-align:left;padding-left:10px;"><strong>${esc(r.point)}</strong></td>
+            <td class="num-out">${r.dist !== null ? M.fmt(r.dist, decD) : ''}</td>
+            <td class="num-out">${M.fmt(r.cumD, decD)}</td>
+            <td class="num-out">${r.z !== null ? (isFirst || isClosing ? `<strong>${M.fmt(r.z, 3)}</strong>` : M.fmt(r.z, 3)) : '—'}</td>
+            <td class="num-out">${corrCell}</td>
+            <td class="num-out rl-col">${r.adjZ !== null ? (isFirst || isClosing ? `<strong style="color:#0f766e;">${M.fmt(r.adjZ, 4)}</strong>` : M.fmt(r.adjZ, 4)) : '—'}</td>
+            <td style="text-align:left;padding-left:8px;font-size:11.5px;color:#475569;">${esc(r.remarks)}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    // Exact Excel Footer matching sent image: Total D (m), Total D (km), Misclosure E, Allowable Error
+    const extraCol = isManual ? '<td></td>' : '';
+    const passBadge = res.pass === null
+      ? '<span class="badge">Need ≥ 2 pts</span>'
+      : (res.pass ? '<span class="badge pass">✓ PASS (|E| ≤ Allow)</span>' : '<span class="badge fail">✕ FAIL (|E| > Allow)</span>');
+    $('bm_tfoot').innerHTML = `
+      <tr>
+        ${extraCol}
+        <td style="text-align:left;padding-left:10px;">Total D (${unit})</td>
+        <td class="num-out">${M.fmt(res.totalD, decD)}</td>
+        <td style="text-align:left;padding-left:8px;">Total D (km)</td>
+        <td class="num-out">${M.fmt(res.totalDkm, 5)}</td>
+        <td style="font-size:11px;color:#475569;">${esc(res.orderLabel)}</td>
+        <td></td>
+        <td></td>
+      </tr>
+      <tr>
+        ${extraCol}
+        <td></td>
+        <td colspan="2" style="text-align:left;padding-left:8px;">Misclosure E = z − z₀ (m)</td>
+        <td class="num-out" style="color:${res.pass === false ? '#dc2626' : '#0f172a'};">${res.misclosure !== null ? M.fmtSigned(res.misclosure, 4) : '—'}</td>
+        <td style="text-align:right;padding-right:8px;">Allowable Error (m)</td>
+        <td class="num-out" style="color:#0369a1;">${res.allowErr !== null ? M.fmt(res.allowErr, 4) : '—'}</td>
+        <td>${passBadge}</td>
+      </tr>`;
+
+    // KPI Cards
+    renderKpis('bm_kpis', [
+      { label: `Total Loop Distance D`, value: `${M.fmt(res.totalD, decD)} ${unit}`, sub: `K = ${M.fmt(res.totalDkm, 5)} km (${res.rows.length} points)` },
+      { label: 'Misclosure E = z − z₀', value: res.misclosure !== null ? `${M.fmtSigned(res.misclosure, 4)} m` : '—', sub: res.misclosure !== null ? `${M.fmtSigned(res.misclosure * 1000, 1)} mm (End ${M.fmt(res.zEnd, 3)} vs Fixed ${M.fmt(res.z0, 3)})` : 'Need closing BM', cls: res.pass === false ? 'red' : 'green' },
+      { label: 'Allowable Error', value: res.allowErr !== null ? `±${M.fmt(res.allowErr, 4)} m` : '—', sub: res.orderLabel },
+      { label: 'Closure Status', value: res.pass === null ? '—' : (res.pass ? 'PASS ✓' : 'FAIL ✕'), sub: res.pass === true ? 'Safe to adjust all elevations Z = z − C' : (res.pass === false ? 'Exceeds limit — check readings or re-level!' : 'Add closing TBM row'), cls: res.pass === true ? 'green' : (res.pass === false ? 'red' : '') }
+    ]);
+
+    const cb = $('bm_checkBanner');
+    cb.className = `check-banner ${res.pass === false ? 'fail' : 'pass'}`;
+    cb.innerHTML = `
+      <div>
+        ${passBadge}
+        <span style="margin-left:8px;font-weight:700;color:#0f172a;">
+          ${res.misclosure !== null ? `E = ${M.fmt(res.zEnd, 3)} − ${M.fmt(res.z0, 3)} = ${M.fmtSigned(res.misclosure, 4)} m` : 'Add closing TBM reading at end of loop'}
+        </span>
+      </div>
+      <div class="check-eq">
+        ${res.misclosure !== null && res.allowErr !== null ? `|E| = ${M.fmt(Math.abs(res.misclosure), 4)} m ${res.pass ? '≤' : '>'} Allowable ${M.fmt(res.allowErr, 4)} m` : ''}
+      </div>`;
+
+    renderSteps('bm_steps', res.steps);
   }
 
   // =========================================================================
@@ -4733,6 +5238,92 @@ body {
       switchTab('tab-long');
     });
 
+    // Module 5B: Closed-Loop Benchmark Leveling & Elevation Adjustment Table controls
+    ['bm_mode', 'bm_order', 'bm_fixedAllow', 'bm_unit', 'bm_closeTarget'].forEach(id => {
+      $(id).addEventListener('input', () => computeBmOnly(id === 'bm_mode'));
+      $(id).addEventListener('change', () => {
+        if (id === 'bm_mode' && $('bm_mode').value === 'manual') buildBmTableRows();
+        computeBmOnly(id === 'bm_mode');
+      });
+    });
+    $('bm_syncAuto').addEventListener('click', () => {
+      $('bm_mode').value = 'sync_all';
+      $('bm_unit').value = 'm';
+      $('bm_order').value = '2nd_c2';
+      $('bm_closeTarget').value = '';
+      state.bm.mode = 'sync_all';
+      state.bm.unit = 'm';
+      state.bm.orderMode = '2nd_c2';
+      computeBmOnly(true);
+    });
+    $('bm_copyEdit').addEventListener('click', () => {
+      if (state.lastCeRes && state.bm.mode !== 'manual') {
+        const scope = state.bm.mode === 'sync_ctrl' ? 'ctrl' : 'all';
+        const synced = M.buildBmRowsFromCeRes(state.lastCeRes, scope);
+        if (synced.length > 0) state.bm.rows = synced;
+      }
+      $('bm_mode').value = 'manual';
+      state.bm.mode = 'manual';
+      buildBmTableRows();
+      computeBmOnly(false);
+    });
+    $('bm_loadExcel').addEventListener('click', () => {
+      const s = JSON.parse(JSON.stringify(M.SAMPLES.bmExcel72));
+      state.bm = { mode: 'manual', ...s };
+      $('bm_mode').value = 'manual';
+      $('bm_unit').value = s.unit;
+      $('bm_order').value = s.orderMode;
+      $('bm_fixedAllow').value = s.fixedAllow;
+      $('bm_closeTarget').value = '';
+      buildBmTableRows();
+      computeBmOnly(false);
+    });
+    $('bm_loadSlide30').addEventListener('click', () => {
+      const s = JSON.parse(JSON.stringify(M.SAMPLES.bmSlide30));
+      state.bm = { mode: 'manual', ...s };
+      $('bm_mode').value = 'manual';
+      $('bm_unit').value = s.unit;
+      $('bm_order').value = s.orderMode;
+      $('bm_fixedAllow').value = s.fixedAllow;
+      $('bm_closeTarget').value = '';
+      buildBmTableRows();
+      computeBmOnly(false);
+    });
+    $('bm_addRow').addEventListener('click', () => {
+      state.bm.rows.push({ point: `TP${state.bm.rows.length}`, dist: 15, z: '', remarks: '' });
+      buildBmTableRows();
+      computeBmOnly(false);
+    });
+    $('bm_clearManual').addEventListener('click', () => {
+      state.bm.rows = [
+        { point: 'TBM1', dist: '', z: Number($('c_startRL').value) || 10.690, remarks: 'Fixed' },
+        { point: 'TP1', dist: 15, z: '', remarks: '' },
+        { point: 'TBM1', dist: 15, z: '', remarks: 'Closed to Fixed Datum' }
+      ];
+      buildBmTableRows();
+      computeBmOnly(false);
+    });
+    $('bm_exportCsv').addEventListener('click', () => {
+      if (!state.lastBmRes) return;
+      const r = state.lastBmRes;
+      const lines = [
+        ['POINT', `DISTANCE (${r.unit})`, `CUMULATIVE d (${r.unit})`, 'FIELD ELE. z (m)', 'CORRECTION C = (d/D)*E (m)', 'ADJUSTED ELE. Z = z - C (m)', 'REMARKS'],
+        ...r.rows.map(row => [
+          row.point,
+          row.dist !== null ? row.dist.toFixed(2) : '',
+          row.cumD.toFixed(2),
+          row.z !== null ? row.z.toFixed(3) : '',
+          row.corr !== null ? row.corr.toFixed(5) : '',
+          row.adjZ !== null ? row.adjZ.toFixed(4) : '',
+          row.remarks
+        ]),
+        [`Total D (${r.unit})`, r.totalD.toFixed(2), 'Total D (km)', r.totalDkm.toFixed(5), '', '', ''],
+        ['', 'Misclosure E = z - z0 (m)', '', r.misclosure !== null ? r.misclosure.toFixed(4) : '', 'Allowable Error (m)', r.allowErr !== null ? r.allowErr.toFixed(4) : '', r.pass === true ? 'PASS' : (r.pass === false ? 'FAIL' : '')]
+      ];
+      const csv = lines.map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadBlob(csv, 'benchmark-loop-adjustment.csv', 'text/csv;charset=utf-8');
+    });
+
     // Initial render of all modules
     buildDiffTableRows(); computeDiffOnly();
     buildLongTableRows(); computeLongOnly();
@@ -4741,6 +5332,7 @@ body {
     buildGridMatrix(); computeGridOnly();
     buildLandAreaTables(); computeLandAreaOnly();
     buildCeTableRows(); computeCeOnly();
+    computeBmOnly(true);
   }
 
   document.addEventListener('DOMContentLoaded', init);
