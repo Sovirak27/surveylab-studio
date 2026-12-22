@@ -2603,11 +2603,11 @@ body {
       }
       if (s.dBS !== null && s.dFS !== null) {
         const balDiff = Math.abs(s.dBS - s.dFS);
-        if (balDiff > 15) {
+        if (balDiff > 30) {
           addIssue(s.setupNum, 'warn', s.toRowIdx, ['fsTop', 'fsBot'], `${s.fromPoint}→${s.toPoint}`,
-            `Unbalanced BS/FS Sight Distances in Setup L${s.setupNum} (Δ = ${fmt(balDiff, 1)} m)`,
-            `D_BS = ${fmt(s.dBS, 1)} m vs D_FS = ${fmt(s.dFS, 1)} m (difference ${fmt(balDiff, 1)} m > 15 m).`,
-            'Try to set the Auto Level roughly halfway between BS and FS so collimation error cancels out.');
+            `Large BS/FS Sight Imbalance in Setup L${s.setupNum} (Δ = ${fmt(balDiff, 1)} m)`,
+            `D_BS = ${fmt(s.dBS, 1)} m vs D_FS = ${fmt(s.dFS, 1)} m (difference ${fmt(balDiff, 1)} m > 30 m).`,
+            'This is OK if needed for clear line-of-sight around a road turn, just try to balance total ΣD_BS ≈ ΣD_FS across the loop.');
         }
       }
       if (!s.closed) {
@@ -5621,7 +5621,16 @@ body {
 
     // Module 5 (Combined Long Profile + Cross-Section) controls
     ['c_startRL', 'c_closeRL', 'c_offsets', 'c_clIdx', 'c_useForm', 'c_formStart', 'c_grade', 'c_exag'].forEach(id => {
-      $(id).addEventListener('input', computeCeOnly);
+      $(id).addEventListener('input', () => {
+        if (id === 'c_startRL') {
+          const sVal = Number($('c_startRL').value);
+          const fVal = Number($('c_formStart').value);
+          if (Number.isFinite(sVal) && (!Number.isFinite(fVal) || Math.abs(sVal - fVal) > 5)) {
+            $('c_formStart').value = sVal.toFixed(3);
+          }
+        }
+        computeCeOnly();
+      });
       $(id).addEventListener('change', computeCeOnly);
     });
     $('c_addCol').addEventListener('click', () => {
