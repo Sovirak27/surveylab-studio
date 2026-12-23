@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="description" content="Auto-level field-book calculator, profile plotter and earthwork visualizer for CE321 surveying." />
   <title>SurveyLab Studio — CE321 Auto Leveling Calculator &amp; Visualizer</title>
-  <script>try{var p=JSON.parse(localStorage.getItem('surveylab_prefs_v1')||'{}'),h=document.documentElement;if(p.theme==='light'||p.theme==='dark')h.dataset.theme=p.theme;if(p.fx==='lite')h.dataset.fx='lite';if(p.glass>=0&&p.glass<=100)h.style.setProperty('--glass',p.glass/100)}catch(e){}</script>
+  <script>try{var p=JSON.parse(localStorage.getItem('surveylab_prefs_v1')||'{}'),h=document.documentElement;if(p.theme==='light'||p.theme==='dark')h.dataset.theme=p.theme;if(p.fx==='lite')h.dataset.fx='lite';}catch(e){}</script>
   <style>
-/* SurveyLab Studio — iOS 27 "Liquid Glass" theme (plain CSS, no imports)
+/* SurveyLab Studio — iOS 27 style theme, solid surfaces (plain CSS, no imports)
    1 Tokens  2 Base  3 A11y/icons  4 Top bar  5 Tab bar  6 Layout  7 Cards
    8 Buttons  9 Badges  10 Fields  11 KPIs  12 Tables  13 Diagnostics
    14 Steps/widgets  15 Charts  16 Sheet  17 Popover/toast  18 Legacy cloud modal
@@ -45,15 +45,11 @@
   --teal-soft: var(--fill);
   --primary: var(--tint); --primary-soft: var(--tint-soft); --accent: var(--teal);
   --border: var(--separator); --border-light: var(--separator); --shadow: var(--shadow-card);
-  --glass: 0.72;
-  --glass-bg: color-mix(in srgb, light-dark(#f9f9fb, #1d1d20) calc(45% + var(--glass) * 50%), transparent);
-  --glass-blur: blur(24px) saturate(180%);
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --r-card: 22px; --r-inner: 14px; --r-ctl: 12px; --r-pill: 999px;
   --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
   --bar-h: 58px;
-  --ctrl-bg: var(--surface-2);
   --focus-ring: var(--tint);
   --backdrop: light-dark(rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0.62));
   --toast-bg: light-dark(#1c1c1e, #f2f2f7);
@@ -124,7 +120,7 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--fill); col
 :where(a, button, input, select, textarea, summary, [tabindex]):focus { outline: none; }
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 
-/* 4. Top bar (glass lives on ::before) ------------------------------------- */
+/* 4. Top bar --------------------------------------------------------------- */
 .topbar {
   position: sticky; top: 0; z-index: 40;
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px;
@@ -132,8 +128,7 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--fill); col
 }
 .topbar::before {
   content: ""; position: absolute; inset: 0; z-index: -1;
-  background: var(--glass-bg); border-bottom: 1px solid var(--separator);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  background: var(--surface); border-bottom: 1px solid var(--separator);
 }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
 .brand > div { min-width: 0; }
@@ -145,8 +140,8 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--fill); col
 .brand h1 { font-size: 17px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand p { font-size: 11.5px; line-height: 1.3; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
-.btn.glass-btn { min-height: 38px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--surface); color: var(--text); box-shadow: var(--shadow-1); font-weight: 600; }
-.btn.glass-btn:hover { background: var(--surface-2); color: var(--text); }
+.btn.bar-btn { min-height: 38px; padding: 8px 14px; border-radius: var(--r-pill); background: var(--fill); color: var(--text); font-weight: 600; }
+.btn.bar-btn:hover { background: var(--fill-strong); color: var(--text); }
 
 /* 5. Tab bar --------------------------------------------------------------- */
 .nav-tabs {
@@ -154,8 +149,7 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--fill); col
   display: flex; align-items: center; gap: 2px;
   width: fit-content; max-width: calc(100% - 24px); margin: 8px auto 0; padding: 4px;
   border: 1px solid var(--separator); border-radius: var(--r-pill);
-  background: var(--glass-bg); box-shadow: var(--shadow-float);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  background: var(--surface); box-shadow: var(--shadow-float);
   overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
 }
 .nav-tabs::-webkit-scrollbar { display: none; }
@@ -313,12 +307,12 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 /* 12. Tables --------------------------------------------------------------- */
 .table-wrap { max-width: 100%; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; border-radius: var(--r-inner); background: var(--surface); }
 .fb-table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); color: var(--text); font-size: 13px; }
-.fb-table th { padding: 9px 8px; border: 0; border-bottom: 1px solid var(--separator); background: var(--surface-2); color: var(--text-muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; text-align: center; white-space: nowrap; }
+.fb-table th { padding: 9px 8px; border: 0; border-bottom: 1px solid var(--separator); background: var(--surface); color: var(--text-muted); font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; text-align: center; white-space: nowrap; }
 .fb-table th.subhdr { padding: 5px 6px; font-size: 10.5px; }
 .fb-table td { padding: 5px 6px; border: 0; border-bottom: 1px solid var(--separator); background: var(--surface); text-align: center; vertical-align: middle; }
 .fb-table tbody tr:last-child td { border-bottom: 0; }
-.fb-table tr.ctrl-row td { background: var(--ctrl-bg); font-weight: 600; }
-.fb-table tr.ctrl-row .tbl-inp:not(.cell-err, .cell-warn), .xs-col-bar .btn { background: var(--surface); }
+.fb-table tr.ctrl-row td { background: var(--surface); font-weight: 600; }
+.xs-col-bar .btn { background: var(--surface); }
 .fb-table td.num-out { font-family: var(--mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
 .fb-table td.rise-col { color: var(--green); }
 .fb-table td.fall-col { color: var(--red); }
@@ -327,12 +321,12 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 .sub-note { font-size: 11px; font-weight: 400; line-height: 1.35; color: var(--text-muted); overflow-wrap: anywhere; }
 .fb-table td.pos, .fb-table td .pos { color: var(--green); }
 .fb-table td.neg, .fb-table td .neg { color: var(--red); }
-.fb-table tfoot td { padding: 8px 7px; border-bottom: 0; background: var(--surface-2); color: var(--text); font-family: var(--mono); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fb-table tfoot td { padding: 8px 7px; border-top: 1px solid var(--separator); border-bottom: 0; background: var(--surface); color: var(--text); font-family: var(--mono); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bm-adj-table { font-size: 12.5px; }
-/* Table inputs: soft fill, hairline on hover, ring on focus */
+/* Table inputs: white with a hairline border, ring on focus */
 .tbl-inp {
   width: 100%; min-width: 62px; min-height: 32px; padding: 5px 6px;
-  border: 1px solid transparent; border-radius: 8px; background: var(--fill); color: var(--text);
+  border: 1px solid var(--separator); border-radius: 8px; background: var(--surface); color: var(--text);
   font-family: var(--mono); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center;
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -340,8 +334,8 @@ input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; bo
 .tbl-inp.narrow { min-width: 56px; min-height: 32px; padding: 4px 4px; font-size: 11.5px; }
 .tbl-inp::-webkit-outer-spin-button, .tbl-inp::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .tbl-inp[type="number"] { -moz-appearance: textfield; appearance: textfield; }
-input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-size: 12.5px; line-height: 1.25; }
-.tbl-inp:hover { border-color: var(--separator); background: var(--fill); }
+input.tbl-inp { border: 1px solid var(--separator); background: var(--surface); font-size: 12.5px; line-height: 1.25; }
+.tbl-inp:hover { border-color: var(--text-muted); background: var(--surface); }
 .tbl-inp:focus { outline: 3px solid var(--focus-ring); outline-offset: 1px; border-color: var(--tint); background: var(--surface); }
 .tbl-inp.cell-err, .tbl-inp.cell-err:hover { border: 2px solid var(--red); background: color-mix(in srgb, var(--red) 14%, var(--surface)); color: var(--red); font-weight: 700; }
 .tbl-inp.cell-warn, .tbl-inp.cell-warn:hover { border: 2px solid var(--amber); background: color-mix(in srgb, var(--amber) 14%, var(--surface)); color: var(--amber); font-weight: 700; }
@@ -355,17 +349,15 @@ input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-siz
 }
 .del-row-btn:hover { background: var(--red-soft); color: var(--red); }
 .del-row-btn:active { transform: scale(0.94); }
-.del-row-btn.visible-del { width: 32px; height: 32px; border: 0; background: var(--red-soft); color: var(--red); }
+.del-row-btn.visible-del { width: 32px; height: 32px; border: 0; background: var(--surface); color: var(--red); }
 .del-row-btn.visible-del:hover { background: var(--red); color: var(--surface); }
 /* CE combined field sheet sticky columns: opaque in every state */
 .ce-table th.sticky-del, .ce-table td.sticky-del { position: sticky; left: 0; z-index: 3; min-width: 38px; width: 38px; padding: 3px; }
 .ce-table th.sticky-del { z-index: 5; }
 .ce-table th.sticky-pt, .ce-table td.sticky-pt { position: sticky; left: 38px; z-index: 3; box-shadow: var(--sticky-shadow); }
 .ce-table th.sticky-pt { z-index: 5; }
-.ce-table th.sticky-del, .ce-table th.sticky-pt { background: var(--surface-2); }
+.ce-table th.sticky-del, .ce-table th.sticky-pt { background: var(--surface); }
 .ce-table td.sticky-del, .ce-table td.sticky-pt { background: var(--surface); }
-.ce-table tr:nth-child(even) td.sticky-del, .ce-table tr:nth-child(even) td.sticky-pt { background: var(--surface); }
-.ce-table tr.ctrl-row td.sticky-del, .ce-table tr.ctrl-row td.sticky-pt { background: var(--ctrl-bg); }
 
 /* 13. Checks, diagnostics & setup pills ------------------------------------ */
 .check-banner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding: 12px 14px; border: 0; border-radius: var(--r-inner); background: var(--surface-2); font-size: 12.5px; }
@@ -412,10 +404,10 @@ input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-siz
 .xs-col-bar-lbl { font-size: 12.5px; color: var(--text); }
 .xs-col-sep { color: var(--text-muted); font-weight: 700; }
 /* Grid volume matrix */
-.grid-matrix-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border: 0; border-radius: var(--r-inner); background: var(--surface-2); padding: 8px; }
+.grid-matrix-wrap { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border: 0; border-radius: var(--r-inner); background: var(--surface); }
 .grid-matrix { width: 100%; border-collapse: separate; border-spacing: 4px; }
 .grid-matrix th { padding: 5px 6px; border: 0; background: transparent; color: var(--text-muted); font-size: 11px; font-weight: 600; white-space: nowrap; text-align: center; }
-.grid-matrix td { min-width: 84px; padding: 6px; border: 0; border-radius: 10px; background: var(--surface); vertical-align: top; }
+.grid-matrix td { min-width: 84px; padding: 6px; border: 1px solid var(--separator); border-radius: 10px; background: var(--surface); vertical-align: top; }
 .gm-cell-hdr { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 4px; font-size: 10.5px; }
 .gm-pt-tag { padding: 1px 6px; border-radius: var(--r-pill); background: var(--tint-soft); color: var(--tint); font-family: var(--mono); font-weight: 600; }
 .gm-wt-tag { font-size: 10px; font-weight: 600; color: var(--text-muted); }
@@ -434,8 +426,8 @@ input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-siz
 .xs-mini-tbl { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; font-family: var(--mono); font-size: 10px; font-variant-numeric: tabular-nums; }
 .xs-mini-tbl th, .xs-mini-tbl td { padding: 3px 4px; border: 0; border-bottom: 1px solid var(--separator); text-align: center; }
 .xs-mini-tbl tr:last-child td { border-bottom: 0; }
-.xs-mini-tbl th { background: var(--surface-2); color: var(--text-muted); font-weight: 600; }
-.xs-mini-tbl .cl-cell { background: var(--tint-soft); color: var(--tint); font-weight: 700; }
+.xs-mini-tbl th { background: var(--surface); color: var(--text-muted); font-weight: 600; }
+.xs-mini-tbl .cl-cell { background: var(--surface); color: var(--tint); font-weight: 700; }
 
 /* 15. Charts --------------------------------------------------------------- */
 .chart-box { max-width: 100%; padding: 10px; border: 0; border-radius: var(--r-inner); background: var(--paper); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
@@ -505,7 +497,7 @@ input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-siz
 .sheet {
   position: fixed; inset: 0; margin: auto; width: min(460px, calc(100vw - 32px));
   height: fit-content; max-height: min(680px, calc(100dvh - 48px)); padding: 0; border: 0; border-radius: 26px;
-  background: var(--glass-bg); color: var(--text); box-shadow: var(--shadow-sheet);
+  background: var(--bg); color: var(--text); box-shadow: var(--shadow-sheet);
   overflow-y: auto; overscroll-behavior: contain;
   opacity: 0; transform: translateY(14px) scale(0.98);
   transition: opacity 0.28s ease, transform 0.35s var(--ease-spring), overlay 0.35s allow-discrete, display 0.35s allow-discrete;
@@ -513,7 +505,6 @@ input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-siz
 }
 .sheet[open] {
   opacity: 1; transform: translateY(0) scale(1);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
 }
 .sheet::backdrop {
   background: var(--backdrop); opacity: 0;
@@ -546,9 +537,6 @@ input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-siz
 .sheet-row input[type="range"] { flex: 1 1 100%; width: 100%; }
 .sheet-row .hint, .sheet-row small { flex: 1 1 100%; font-weight: 400; }
 .sheet-row output { margin-left: auto; font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
-.sheet-row.glass-row { display: grid; grid-template-columns: 1fr 1fr; }
-.glass-row label, .glass-row input { grid-column: 1 / -1; }
-.glass-row .hint:last-child { text-align: right; }
 @media (max-width: 599px) {
   .sheet {
     inset: auto 0 0 0; width: 100%; max-width: 100%; max-height: 88dvh; margin: 0;
@@ -563,8 +551,7 @@ input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-siz
 .help-pop {
   position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(320px, calc(100vw - 16px));
   max-height: min(60vh, 360px); padding: 12px 14px; border: 1px solid var(--separator); border-radius: var(--r-inner);
-  background: var(--glass-bg); color: var(--text); box-shadow: var(--shadow-float);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-float);
   font-size: 13px; line-height: 1.42; overflow-y: auto; z-index: 90;
 }
 .help-pop:popover-open { animation: fade-in 0.18s ease; }
@@ -598,16 +585,14 @@ input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-siz
 .ec-backdrop {
   position: fixed; inset: 0; z-index: 9999; display: none; align-items: center; justify-content: center;
   padding: 24px; background: var(--backdrop);
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   font-family: var(--font);
 }
 .ec-backdrop.open { display: flex; }
 .ec-modal {
   width: 100%; max-width: 520px; max-height: min(88dvh, 760px); display: flex; flex-direction: column;
-  overflow: hidden; color: var(--text); background: var(--glass-bg); border-radius: var(--r-card);
+  overflow: hidden; color: var(--text); background: var(--surface); border-radius: var(--r-card);
   box-shadow: var(--shadow-sheet); outline: none; animation: fade-in 0.2s ease both;
 }
-.ec-backdrop.open .ec-modal { -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 .ec-grab { display: none; }
 .ec-hdr { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 14px 10px 20px; }
 .ec-hdr h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; color: var(--text); }
@@ -707,15 +692,10 @@ input.tbl-inp { border: 1px solid transparent; background: var(--fill); font-siz
 }
 
 /* 19. Accessibility & performance modes ------------------------------------ */
-html[data-fx="lite"] .topbar::before, html[data-fx="lite"] .nav-tabs, html[data-fx="lite"] .help-pop {
-  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
-}
-html[data-fx="lite"] .sheet { background: var(--bg); opacity: 1; transform: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-html[data-fx="lite"] .sheet[open] { transform: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-fx="lite"] .sheet { opacity: 1; transform: none; }
 html[data-fx="lite"] .sheet::backdrop { opacity: 1; }
 html[data-fx="lite"] .card { box-shadow: none; }
-html[data-fx="lite"] .ec-modal { background: var(--surface); box-shadow: none; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html[data-fx="lite"] .ec-backdrop.open .ec-modal { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-fx="lite"] .ec-modal { box-shadow: none; }
 html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::after { transition: none !important; animation: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -723,12 +703,6 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
   .tab-panel.active, .subpanel.active { animation: none; }
   .btn:active, .nav-tab:active, .subtab-btn:active, .seg button:active, .del-row-btn:active,
   .info-btn:active, .sheet-close:active, .btn-mini-link:active { transform: none; }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .topbar::before, .nav-tabs, .help-pop { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .sheet { background: var(--bg); }
-  .sheet[open], .ec-backdrop.open .ec-modal { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .ec-modal { background: var(--surface); }
 }
 @media (prefers-contrast: more) {
   :root {
@@ -738,10 +712,6 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
     --fill-strong: light-dark(#c9c9ce, #5e5e63);
     --focus-ring: var(--tint);
   }
-  .topbar::before, .nav-tabs, .help-pop { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .sheet { background: var(--bg); }
-  .sheet[open], .ec-backdrop.open .ec-modal { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .ec-modal { background: var(--surface); }
   .card { box-shadow: 0 0 0 1px var(--separator); }
   .tbl-inp, .ec-inp { border-color: var(--separator); }
   .btn, .nav-tab, .subtab-btn, .badge, .ec-btn { font-weight: 700; }
@@ -942,10 +912,10 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
     </div>
 
     <div class="top-actions">
-      <button type="button" class="btn glass-btn" id="btnCloudSync" aria-label="Cloud save"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Cloud save</span></button>
-      <button type="button" class="btn glass-btn" id="btnExportCsv" aria-label="Export CSV"><svg class="ico" aria-hidden="true"><use href="#i-export"/></svg><span class="lbl">Export CSV</span></button>
-      <button type="button" class="btn glass-btn" id="btnPrintPdf" aria-label="Print or save PDF"><svg class="ico" aria-hidden="true"><use href="#i-print"/></svg><span class="lbl">Print / PDF</span></button>
-      <button type="button" class="btn glass-btn" id="btnAppearance" aria-label="Appearance and performance"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span class="lbl">Appearance</span></button>
+      <button type="button" class="btn bar-btn" id="btnCloudSync" aria-label="Cloud save"><svg class="ico" aria-hidden="true"><use href="#i-cloud"/></svg><span class="lbl">Cloud save</span></button>
+      <button type="button" class="btn bar-btn" id="btnExportCsv" aria-label="Export CSV"><svg class="ico" aria-hidden="true"><use href="#i-export"/></svg><span class="lbl">Export CSV</span></button>
+      <button type="button" class="btn bar-btn" id="btnPrintPdf" aria-label="Print or save PDF"><svg class="ico" aria-hidden="true"><use href="#i-print"/></svg><span class="lbl">Print / PDF</span></button>
+      <button type="button" class="btn bar-btn" id="btnAppearance" aria-label="Appearance and performance"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span class="lbl">Appearance</span></button>
     </div>
   </header>
 
@@ -1711,15 +1681,6 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
           <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
           <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
         </div>
-      </div>
-    </div>
-
-    <div class="sheet-group">
-      <div class="sheet-row glass-row">
-        <label for="prefGlass">Liquid glass</label>
-        <input type="range" id="prefGlass" min="0" max="100" value="72" />
-        <span class="hint">Clear</span>
-        <span class="hint">Tinted</span>
       </div>
     </div>
 
@@ -4657,7 +4618,7 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
     // Preferences (<= 140 characters)
     'pref-fx': {
       t: 'Visual effects',
-      d: 'Automatic picks Fast on lower-powered devices, Full keeps glass and motion, and Fast turns off blur, shadows, and animation.'
+      d: 'Automatic picks Fast on lower-powered devices; Full keeps shadows and animation; Fast turns both off.'
     },
 
     // Inputs and selects (1-2 sentences, <= 200 characters: what to enter, unit, effect)
@@ -4837,7 +4798,7 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
     },
     'btnAppearance': {
       t: 'Appearance',
-      d: 'Opens appearance settings to adjust theme, glass strength, and performance.'
+      d: 'Open the Appearance sheet to choose a theme and adjust effects and performance settings.'
     },
     'd_loadLoop': {
       t: 'Load sample loop',
@@ -5139,8 +5100,6 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
         display: none; align-items: center; justify-content: center;
         padding: 24px;
         background: rgba(0, 0, 0, 0.38);
-        -webkit-backdrop-filter: blur(6px);
-        backdrop-filter: blur(6px);
         font-family: var(--font, -apple-system, system-ui, 'Segoe UI', sans-serif);
       }
       .ec-backdrop.open { display: flex; }
@@ -5148,9 +5107,7 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
         width: 100%; max-width: 520px; max-height: min(88vh, 760px);
         display: flex; flex-direction: column; overflow: hidden;
         color: var(--text);
-        background: var(--glass-bg, var(--surface));
-        -webkit-backdrop-filter: var(--glass-blur, blur(24px) saturate(180%));
-        backdrop-filter: var(--glass-blur, blur(24px) saturate(180%));
+        background: var(--surface);
         border-radius: var(--r-card, 22px);
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
         outline: none;
@@ -5338,10 +5295,6 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
         .ec-inp { font-size: 16px; min-height: 44px; padding: 11px 12px; }
         .ec-check { min-height: 44px; font-size: 14px; }
       }
-      html[data-fx="lite"] .ec-backdrop,
-      html[data-fx="lite"] .ec-modal {
-        -webkit-backdrop-filter: none; backdrop-filter: none;
-      }
       html[data-fx="lite"] .ec-modal {
         background: var(--surface); box-shadow: none;
         animation: none !important; transition: none !important;
@@ -5352,8 +5305,6 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
       html[data-fx="lite"] .ec-inp { transition: none !important; }
       @media (prefers-reduced-motion: reduce) {
         .ec-modal, .ec-backdrop { animation: none !important; transition: none !important; }
-        .ec-backdrop, .ec-modal { -webkit-backdrop-filter: none; backdrop-filter: none; }
-        .ec-modal { background: var(--surface); }
         .ec-btn, .ec-close, .ec-tab, .ec-inp { transition: none !important; }
       }
     `;
@@ -5895,29 +5846,20 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
     } catch (e) { return false; }
   }
 
-  /** Checks the prefers-reduced-transparency media query and returns true if reduced transparency is enabled, else false. */
-  function prefersReducedTransparency() {
-    try {
-      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)').matches);
-    } catch (e) { return false; }
-  }
-
   // =========================================================================
-  // PREFS (theme / glass / fx) — localStorage key surveylab_prefs_v1
+  // PREFS (theme / fx) — localStorage key surveylab_prefs_v1
   // =========================================================================
   const PREFS_KEY = 'surveylab_prefs_v1';
-  let prefs = { theme: 'auto', glass: 72, fx: 'auto' };
+  let prefs = { theme: 'auto', fx: 'auto' };
 
-  /** Reads and validates saved theme, glass strength, and fx preferences from localStorage, returning the normalized prefs object. */
+  /** Reads and validates saved theme and effects preferences from localStorage, returning a normalized preferences object. */
   function loadPrefs() {
-    const out = { theme: 'auto', glass: 72, fx: 'auto' };
+    const out = { theme: 'auto', fx: 'auto' };
     try {
       const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
       if (raw && typeof raw === 'object') {
         if (raw.theme === 'auto' || raw.theme === 'light' || raw.theme === 'dark') out.theme = raw.theme;
         if (raw.fx === 'auto' || raw.fx === 'full' || raw.fx === 'lite') out.fx = raw.fx;
-        const g = Number(raw.glass);
-        if (Number.isFinite(g) && raw.glass !== undefined && raw.glass !== null && raw.glass !== '') out.glass = Math.max(0, Math.min(100, g));
       }
     } catch (e) {}
     return out;
@@ -5928,17 +5870,16 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
     try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) {}
   }
 
-  /** Applies theme, glass CSS variable, lite-mode fx detection, and appearance button states to the document, returning undefined. */
+  /** Applies the theme, checks whether effects should be reduced, updates the appearance buttons' pressed states, and returns undefined. */
   function applyPrefs() {
     const root = document.documentElement;
     if (prefs.theme === 'light' || prefs.theme === 'dark') root.dataset.theme = prefs.theme;
     else delete root.dataset.theme;
-    root.style.setProperty('--glass', String(prefs.glass / 100));
     const hc = Number(navigator.hardwareConcurrency);
     const dm = Number(navigator.deviceMemory);
     // Safari hides memory and caps the reported core count, so cores alone never mark a device as slow
     const lowPower = dm > 0 && (dm <= 2 || (dm <= 4 && hc > 0 && hc <= 4));
-    const lite = prefs.fx === 'lite' || (prefs.fx === 'auto' && (lowPower || prefersReducedTransparency()));
+    const lite = prefs.fx === 'lite' || (prefs.fx === 'auto' && lowPower);
     if (lite) root.dataset.fx = 'lite';
     else delete root.dataset.fx;
     document.querySelectorAll('[data-theme-set]').forEach(b => {
@@ -5947,8 +5888,6 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
     document.querySelectorAll('[data-fx-set]').forEach(b => {
       b.setAttribute('aria-pressed', String(b.dataset.fxSet === prefs.fx));
     });
-    const range = $('prefGlass');
-    if (range && String(range.value) !== String(prefs.glass)) range.value = String(prefs.glass);
   }
 
   // =========================================================================
@@ -7617,22 +7556,6 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
         }
       });
     });
-    const glassRange = $('prefGlass');
-    if (glassRange) {
-      glassRange.addEventListener('input', () => {
-        const n = Number(glassRange.value);
-        if (Number.isFinite(n)) {
-          prefs.glass = Math.max(0, Math.min(100, n));
-          savePrefs();
-          applyPrefs();
-        }
-      });
-    }
-    try {
-      const rtmq = window.matchMedia && window.matchMedia('(prefers-reduced-transparency: reduce)');
-      if (rtmq && rtmq.addEventListener) rtmq.addEventListener('change', () => applyPrefs());
-    } catch (e) {}
-
     initHelp();
 
     // Undo restores a whole table, so withdraw the offer once newer work would be lost
