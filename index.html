@@ -727,6 +727,7 @@ body {
     </nav>
 
     <div class="top-actions">
+      <button type="button" class="btn btn-teal" id="btnCloudSync">☁️ Cloud Save</button>
       <button type="button" class="btn" id="btnExportCsv">📄 Export CSV</button>
       <button type="button" class="btn btn-primary" id="btnPrintPdf">🖨 Print / Lab Report PDF</button>
     </div>
@@ -4223,6 +4224,577 @@ body {
 </script>
   <script>
 /**
+ * EngCloudSync — Zero-Dependency Supabase Cloud Save & Phone-to-Laptop Sync
+ * Shared across SurveyLab Studio ('surveylab') & 2D STT ('2dstt')
+ * Uses native Supabase Auth + PostgREST with Row Level Security (RLS).
+ */
+(function (global) {
+  'use strict';
+
+  const SUPABASE_URL = 'https://eqljketzrdokjncbmmys.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_R78FKSoO1n88NBin_7jbWA_uHtIiJrz';
+  const SESSION_KEY = 'eng_studio_supabase_session_v1';
+
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function loadSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      return (s && s.access_token && s.user) ? s : null;
+    } catch (e) { return null; }
+  }
+
+  function saveSession(s) {
+    try {
+      if (s && s.access_token) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else localStorage.removeItem(SESSION_KEY);
+    } catch (e) {}
+  }
+
+  function parseApiError(json, status) {
+    const msg = json?.error_description || json?.msg || json?.message || json?.error || `HTTP ${status}`;
+    const m = String(msg);
+    if (/42P01|PGRST205|saved_projects/i.test(m) && /not exist|not find|schema cache/i.test(m)) {
+      return 'Table "saved_projects" not found yet — open Supabase SQL Editor and Run the Step 2 SQL once!';
+    }
+    if (/invalid login credentials/i.test(m)) {
+      return 'Incorrect email or password. If you are new, switch to "Create Account" tab!';
+    }
+    if (/email not confirmed/i.test(m)) {
+      return 'Email not confirmed yet — check your inbox OR turn OFF "Confirm email" in Supabase → Authentication → Sign In / Providers.';
+    }
+    if (/user already registered/i.test(m)) {
+      return 'This email already has an account — switch to "Sign In" tab!';
+    }
+    return m;
+  }
+
+  async function authRequest(path, body, bearerToken) {
+    const headers = {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_KEY
+    };
+    if (bearerToken) headers['Authorization'] = `Bearer ${bearerToken}`;
+    const resp = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body || {})
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(parseApiError(json, resp.status));
+    return json;
+  }
+
+  async function ensureFreshSession() {
+    const s = loadSession();
+    if (!s) return null;
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (s.expires_at && nowSec < s.expires_at - 90) return s;
+    if (!s.refresh_token) return s;
+    try {
+      const ref = await authRequest('token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+      if (ref && ref.access_token) {
+        const updated = {
+          access_token: ref.access_token,
+          refresh_token: ref.refresh_token || s.refresh_token,
+          expires_at: ref.expires_at || (Math.floor(Date.now() / 1000) + (ref.expires_in || 3600)),
+          user: ref.user || s.user
+        };
+        saveSession(updated);
+        return updated;
+      }
+    } catch (e) {
+      saveSession(null);
+      return null;
+    }
+    return s;
+  }
+
+  async function restRequest(method, query, body, prefer) {
+    const s = await ensureFreshSession();
+    if (!s || !s.access_token) throw new Error('Please sign in first.');
+    const headers = {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${s.access_token}`
+    };
+    if (prefer) headers['Prefer'] = prefer;
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/${query}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    if (resp.status === 204) return null;
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(parseApiError(json, resp.status));
+    return json;
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return String(iso).slice(0, 16); }
+  }
+
+  function injectStyles() {
+    if (document.getElementById('eng-cloud-css')) return;
+    const st = document.createElement('style');
+    st.id = 'eng-cloud-css';
+    st.textContent = `
+      .ec-backdrop {
+        position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+        backdrop-filter: blur(3px); z-index: 9999; display: none;
+        align-items: center; justify-content: center; padding: 14px;
+      }
+      .ec-backdrop.open { display: flex; }
+      .ec-modal {
+        width: 100%; max-width: 560px; max-height: 88vh; overflow: hidden;
+        display: flex; flex-direction: column; border-radius: 14px;
+        background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1;
+        box-shadow: 0 24px 60px rgba(2, 6, 23, 0.35);
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+      .ec-modal.dark {
+        background: #111827; color: #f1f5f9; border-color: #334155;
+      }
+      .ec-hdr {
+        padding: 13px 16px; display: flex; align-items: center; justify-content: space-between;
+        border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+      }
+      .ec-modal.dark .ec-hdr { background: #0f172a; border-color: #1e293b; }
+      .ec-hdr h3 { margin: 0; font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 7px; }
+      .ec-close {
+        border: none; background: transparent; color: inherit; font-size: 18px;
+        cursor: pointer; padding: 2px 7px; border-radius: 6px; opacity: 0.7;
+      }
+      .ec-close:hover { opacity: 1; background: rgba(148,163,184,0.18); }
+      .ec-body { padding: 15px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+      .ec-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: #f1f5f9; padding: 4px; border-radius: 9px; }
+      .ec-modal.dark .ec-tabs { background: #1e293b; }
+      .ec-tab {
+        padding: 7px 10px; border: none; border-radius: 7px; background: transparent;
+        color: #475569; font-weight: 700; font-size: 12.5px; cursor: pointer;
+      }
+      .ec-modal.dark .ec-tab { color: #94a3b8; }
+      .ec-tab.active { background: #0284c7; color: #ffffff; }
+      .ec-field { display: flex; flex-direction: column; gap: 4px; }
+      .ec-field label { font-size: 11.5px; font-weight: 700; color: #475569; }
+      .ec-modal.dark .ec-field label { color: #94a3b8; }
+      .ec-inp {
+        padding: 8px 10px; border-radius: 8px; border: 1px solid #cbd5e1;
+        background: #ffffff; color: #0f172a; font-size: 13px; width: 100%; box-sizing: border-box;
+      }
+      .ec-modal.dark .ec-inp { background: #0f172a; color: #f1f5f9; border-color: #334155; }
+      .ec-inp:focus { outline: none; border-color: #0284c7; }
+      .ec-btn {
+        padding: 8px 13px; border-radius: 8px; border: 1px solid #cbd5e1;
+        background: #f8fafc; color: #0f172a; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      }
+      .ec-modal.dark .ec-btn { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+      .ec-btn:hover { border-color: #0284c7; }
+      .ec-btn.primary { background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff; border-color: transparent; }
+      .ec-btn.green { background: linear-gradient(135deg, #059669, #0d9488); color: #ffffff; border-color: transparent; }
+      .ec-btn.danger { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+      .ec-modal.dark .ec-btn.danger { color: #fb7185; border-color: rgba(244,63,94,0.4); background: rgba(244,63,94,0.12); }
+      .ec-btn:disabled { opacity: 0.55; cursor: wait; }
+      .ec-msg {
+        padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; display: none;
+      }
+      .ec-msg.show { display: block; }
+      .ec-msg.ok { background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; }
+      .ec-msg.err { background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+      .ec-modal.dark .ec-msg.ok { background: rgba(16,185,129,0.14); color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+      .ec-modal.dark .ec-msg.err { background: rgba(244,63,94,0.16); color: #fda4af; border-color: rgba(244,63,94,0.4); }
+      .ec-userbar {
+        display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+        padding: 8px 11px; border-radius: 9px; background: #f0f9ff; border: 1px solid #bae6fd; font-size: 12px;
+      }
+      .ec-modal.dark .ec-userbar { background: rgba(14,165,233,0.12); border-color: rgba(56,189,248,0.3); }
+      .ec-savebox {
+        padding: 11px; border-radius: 10px; border: 1px solid #e2e8f0; background: #f8fafc;
+        display: flex; flex-direction: column; gap: 8px;
+      }
+      .ec-modal.dark .ec-savebox { background: #0f172a; border-color: #1e293b; }
+      .ec-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+      .ec-list { display: flex; flex-direction: column; gap: 7px; max-height: 270px; overflow-y: auto; }
+      .ec-item {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+        padding: 9px 11px; border-radius: 9px; border: 1px solid #e2e8f0; background: #ffffff;
+      }
+      .ec-modal.dark .ec-item { background: #1e293b; border-color: #334155; }
+      .ec-item.active-proj { border-color: #0284c7; box-shadow: 0 0 0 1px rgba(2,132,199,0.35); }
+      .ec-item-name { font-size: 13px; font-weight: 800; }
+      .ec-item-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+      .ec-modal.dark .ec-item-meta { color: #94a3b8; }
+      .ec-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981; margin-right: 4px; }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function init(cfg) {
+    if (!cfg || !cfg.appId) return null;
+    injectStyles();
+
+    const appId = cfg.appId;
+    const isDark = () => typeof cfg.isDark === 'function' ? cfg.isDark() : cfg.theme === 'dark';
+    const triggerBtn = document.getElementById(cfg.triggerBtnId);
+
+    let activeProjectId = null;
+    let activeProjectName = '';
+    let autoSaveEnabled = false;
+    let lastSavedHash = '';
+    let projectsCache = [];
+    let authMode = 'signin';
+    let autoTimer = null;
+
+    // Create Modal DOM once
+    const backdrop = document.createElement('div');
+    backdrop.id = 'engCloudBackdrop';
+    backdrop.className = 'ec-backdrop';
+    backdrop.innerHTML = `
+      <div class="ec-modal" id="engCloudModal">
+        <div class="ec-hdr">
+          <h3>☁️ Cloud Save &amp; Sync <span style="font-size:11px;font-weight:700;opacity:0.65;">(${appId === 'surveylab' ? 'SurveyLab Studio' : '2D STT'})</span></h3>
+          <button type="button" class="ec-close" id="ecBtnClose" title="Close">✕</button>
+        </div>
+        <div class="ec-body" id="ecBody"></div>
+      </div>`;
+    document.body.appendChild(backdrop);
+
+    const modalEl = backdrop.querySelector('#engCloudModal');
+    const bodyEl = backdrop.querySelector('#ecBody');
+
+    function updateTriggerButton() {
+      if (!triggerBtn) return;
+      const s = loadSession();
+      if (s && s.user) {
+        const shortName = activeProjectName
+          ? (activeProjectName.length > 18 ? activeProjectName.slice(0, 17) + '…' : activeProjectName)
+          : String(s.user.email || 'Synced').split('@')[0];
+        triggerBtn.innerHTML = `<span class="ec-dot"></span>☁️ ${esc(shortName)}`;
+        triggerBtn.title = `Signed in as ${s.user.email}${activeProjectName ? ` · Active: ${activeProjectName}` : ''}`;
+      } else {
+        triggerBtn.innerHTML = '☁️ Cloud Save';
+        triggerBtn.title = 'Sign in to save & sync projects across Phone & Laptop (Supabase Cloud)';
+      }
+    }
+
+    function showMsg(text, isErr) {
+      const el = bodyEl.querySelector('#ecMsg');
+      if (!el) return;
+      el.textContent = text;
+      el.className = `ec-msg show ${isErr ? 'err' : 'ok'}`;
+    }
+
+    async function fetchProjects() {
+      const s = await ensureFreshSession();
+      if (!s || !s.user) return [];
+      const rows = await restRequest(
+        'GET',
+        `saved_projects?app=eq.${encodeURIComponent(appId)}&select=id,name,module,updated_at&order=updated_at.desc&limit=50`
+      );
+      projectsCache = Array.isArray(rows) ? rows : [];
+      return projectsCache;
+    }
+
+    async function saveProject(asNew) {
+      const s = await ensureFreshSession();
+      if (!s || !s.user) { showMsg('Please sign in first.', true); return; }
+      const nameInp = bodyEl.querySelector('#ecProjName');
+      const name = (nameInp ? nameInp.value : activeProjectName || '').trim() || (cfg.getDefaultName ? cfg.getDefaultName() : 'Untitled Project');
+      const payload = cfg.getSnapshot();
+      const modSummary = cfg.getModuleSummary ? cfg.getModuleSummary() : '';
+      const nowIso = new Date().toISOString();
+
+      if (!asNew && activeProjectId) {
+        await restRequest(
+          'PATCH',
+          `saved_projects?id=eq.${encodeURIComponent(activeProjectId)}`,
+          { name, module: modSummary, payload, updated_at: nowIso },
+          'return=representation'
+        );
+        activeProjectName = name;
+        lastSavedHash = JSON.stringify(payload);
+        updateTriggerButton();
+        showMsg(`✓ Updated "${name}" in Supabase Cloud!`, false);
+      } else {
+        const created = await restRequest(
+          'POST',
+          'saved_projects',
+          { user_id: s.user.id, app: appId, name, module: modSummary, payload, updated_at: nowIso },
+          'return=representation'
+        );
+        const rec = Array.isArray(created) ? created[0] : created;
+        if (rec && rec.id) {
+          activeProjectId = rec.id;
+          activeProjectName = rec.name || name;
+        }
+        lastSavedHash = JSON.stringify(payload);
+        updateTriggerButton();
+        showMsg(`✓ Saved "${name}" to Cloud! Open it on your phone or laptop anytime.`, false);
+      }
+      await fetchProjects();
+      renderProjectListOnly();
+    }
+
+    async function loadProject(id) {
+      showMsg('⏳ Loading project from Cloud…', false);
+      const rows = await restRequest(
+        'GET',
+        `saved_projects?id=eq.${encodeURIComponent(id)}&select=id,name,module,payload,updated_at&limit=1`
+      );
+      const rec = Array.isArray(rows) ? rows[0] : null;
+      if (!rec || !rec.payload) throw new Error('Project data not found.');
+      activeProjectId = rec.id;
+      activeProjectName = rec.name;
+      lastSavedHash = JSON.stringify(rec.payload);
+      cfg.applySnapshot(rec.payload);
+      updateTriggerButton();
+      const nameInp = bodyEl.querySelector('#ecProjName');
+      if (nameInp) nameInp.value = rec.name;
+      renderProjectListOnly();
+      showMsg(`✓ Loaded "${rec.name}" from Cloud!`, false);
+    }
+
+    async function deleteProject(id, name) {
+      await restRequest('DELETE', `saved_projects?id=eq.${encodeURIComponent(id)}`);
+      if (activeProjectId === id) {
+        activeProjectId = null;
+        activeProjectName = '';
+        updateTriggerButton();
+      }
+      await fetchProjects();
+      renderProjectListOnly();
+      showMsg(`🗑 Deleted "${name}" from Cloud.`, false);
+    }
+
+    function renderProjectListOnly() {
+      const listEl = bodyEl.querySelector('#ecProjList');
+      const updBtn = bodyEl.querySelector('#ecBtnUpdate');
+      if (updBtn) updBtn.style.display = activeProjectId ? '' : 'none';
+      if (!listEl) return;
+      if (projectsCache.length === 0) {
+        listEl.innerHTML = `<div style="font-size:12px;color:#64748b;text-align:center;padding:16px 8px;">No cloud saves yet for ${appId === 'surveylab' ? 'SurveyLab Studio' : '2D STT'}. Type a name above and click <strong>Save New to Cloud</strong>!</div>`;
+        return;
+      }
+      listEl.innerHTML = projectsCache.map(p => `
+        <div class="ec-item ${p.id === activeProjectId ? 'active-proj' : ''}">
+          <div>
+            <div class="ec-item-name">${p.id === activeProjectId ? '🟢 ' : ''}${esc(p.name)}</div>
+            <div class="ec-item-meta">${p.module ? esc(p.module) + ' · ' : ''}Updated ${esc(fmtTime(p.updated_at))}</div>
+          </div>
+          <div class="ec-row">
+            <button type="button" class="ec-btn primary" data-ec-load="${esc(p.id)}">📂 Load</button>
+            <button type="button" class="ec-btn danger" data-ec-del="${esc(p.id)}" data-ec-name="${esc(p.name)}" title="Delete">🗑</button>
+          </div>
+        </div>`).join('');
+
+      listEl.querySelectorAll('button[data-ec-load]').forEach(b => {
+        b.addEventListener('click', async () => {
+          b.disabled = true;
+          try { await loadProject(b.dataset.ecLoad); } catch (e) { showMsg(`⚠ ${e.message}`, true); }
+          finally { b.disabled = false; }
+        });
+      });
+      listEl.querySelectorAll('button[data-ec-del]').forEach(b => {
+        b.addEventListener('click', async () => {
+          b.disabled = true;
+          try { await deleteProject(b.dataset.ecDel, b.dataset.ecName); } catch (e) { showMsg(`⚠ ${e.message}`, true); }
+          finally { b.disabled = false; }
+        });
+      });
+    }
+
+    async function renderModalBody() {
+      modalEl.classList.toggle('dark', isDark());
+      const s = await ensureFreshSession();
+      updateTriggerButton();
+
+      if (!s || !s.user) {
+        bodyEl.innerHTML = `
+          <div style="font-size:12.5px;opacity:0.85;line-height:1.45;">
+            Sign in once on your <strong>phone/iPad</strong> and <strong>laptop</strong> to save &amp; sync all your <strong>SurveyLab Studio</strong> and <strong>2D STT</strong> projects privately in your Supabase Cloud.
+          </div>
+          <div class="ec-tabs">
+            <button type="button" class="ec-tab ${authMode === 'signin' ? 'active' : ''}" data-amode="signin">Sign In</button>
+            <button type="button" class="ec-tab ${authMode === 'signup' ? 'active' : ''}" data-amode="signup">Create Account</button>
+          </div>
+          <div id="ecMsg" class="ec-msg"></div>
+          <div class="ec-field">
+            <label for="ecEmail">Email</label>
+            <input type="email" id="ecEmail" class="ec-inp" placeholder="e.g. sovirak@gmail.com" autocomplete="email" />
+          </div>
+          <div class="ec-field">
+            <label for="ecPass">Password (min 6 characters)</label>
+            <input type="password" id="ecPass" class="ec-inp" placeholder="Enter password" autocomplete="${authMode === 'signin' ? 'current-password' : 'new-password'}" />
+          </div>
+          <button type="button" class="ec-btn primary" id="ecBtnAuth" style="padding:10px;">
+            ${authMode === 'signin' ? '🔑 Sign In to Cloud Save' : '✨ Create Free Cloud Account'}
+          </button>`;
+
+        bodyEl.querySelectorAll('[data-amode]').forEach(tb => {
+          tb.addEventListener('click', () => { authMode = tb.dataset.amode; renderModalBody(); });
+        });
+        const doAuth = async () => {
+          const email = (bodyEl.querySelector('#ecEmail')?.value || '').trim();
+          const password = bodyEl.querySelector('#ecPass')?.value || '';
+          if (!email || password.length < 6) {
+            showMsg('Please enter a valid email and a password of at least 6 characters.', true);
+            return;
+          }
+          const btn = bodyEl.querySelector('#ecBtnAuth');
+          btn.disabled = true;
+          try {
+            let res;
+            if (authMode === 'signup') {
+              res = await authRequest('signup', { email, password });
+              if (!res.access_token) {
+                showMsg('Account created! Check your email to confirm (or turn OFF "Confirm email" in Supabase Auth for instant sign-in).', false);
+                btn.disabled = false;
+                return;
+              }
+            } else {
+              res = await authRequest('token?grant_type=password', { email, password });
+            }
+            saveSession({
+              access_token: res.access_token,
+              refresh_token: res.refresh_token,
+              expires_at: res.expires_at || (Math.floor(Date.now() / 1000) + (res.expires_in || 3600)),
+              user: res.user
+            });
+            await renderModalBody();
+          } catch (err) {
+            showMsg(`⚠ ${err.message}`, true);
+            btn.disabled = false;
+          }
+        };
+        bodyEl.querySelector('#ecBtnAuth').addEventListener('click', doAuth);
+        bodyEl.querySelector('#ecPass').addEventListener('keydown', e => { if (e.key === 'Enter') doAuth(); });
+        return;
+      }
+
+      // Signed-in Cloud Dashboard
+      const defaultName = activeProjectName || (cfg.getDefaultName ? cfg.getDefaultName() : 'My Project');
+      bodyEl.innerHTML = `
+        <div class="ec-userbar">
+          <div><span class="ec-dot"></span>Signed in as <strong>${esc(s.user.email)}</strong></div>
+          <div class="ec-row">
+            <button type="button" class="ec-btn" id="ecBtnRefresh">🔄 Refresh</button>
+            <button type="button" class="ec-btn danger" id="ecBtnLogout">Sign Out</button>
+          </div>
+        </div>
+        <div id="ecMsg" class="ec-msg"></div>
+        <div class="ec-savebox">
+          <div class="ec-field">
+            <label for="ecProjName">Project Name</label>
+            <input type="text" id="ecProjName" class="ec-inp" value="${esc(defaultName)}" placeholder="e.g. Midterm Road Survey 0+000–0+218" />
+          </div>
+          <div class="ec-row">
+            <button type="button" class="ec-btn green" id="ecBtnUpdate" style="${activeProjectId ? '' : 'display:none;'}">💾 Update Active Save</button>
+            <button type="button" class="ec-btn primary" id="ecBtnSaveNew">☁️ Save New to Cloud</button>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;cursor:pointer;opacity:0.85;">
+            <input type="checkbox" id="ecAutoChk" ${autoSaveEnabled ? 'checked' : ''} />
+            Auto-save active project to Cloud every 12 seconds (great for phone fieldwork!)
+          </label>
+        </div>
+        <div style="font-size:12px;font-weight:800;opacity:0.8;">📂 My Cloud Saved Projects (${appId === 'surveylab' ? 'SurveyLab Studio' : '2D STT'})</div>
+        <div class="ec-list" id="ecProjList"><div style="font-size:12px;color:#64748b;text-align:center;padding:12px;">Loading your cloud saves…</div></div>`;
+
+      bodyEl.querySelector('#ecBtnLogout').addEventListener('click', async () => {
+        try { await authRequest('logout', {}, s.access_token); } catch (e) {}
+        saveSession(null);
+        activeProjectId = null;
+        activeProjectName = '';
+        autoSaveEnabled = false;
+        updateTriggerButton();
+        renderModalBody();
+      });
+      bodyEl.querySelector('#ecBtnRefresh').addEventListener('click', async () => {
+        try {
+          await fetchProjects();
+          renderProjectListOnly();
+          showMsg(`✓ Synced (${projectsCache.length} saved project${projectsCache.length === 1 ? '' : 's'}).`, false);
+        } catch (e) { showMsg(`⚠ ${e.message}`, true); }
+      });
+      bodyEl.querySelector('#ecBtnSaveNew').addEventListener('click', async e => {
+        e.target.disabled = true;
+        try { await saveProject(true); } catch (err) { showMsg(`⚠ ${err.message}`, true); }
+        finally { e.target.disabled = false; }
+      });
+      bodyEl.querySelector('#ecBtnUpdate').addEventListener('click', async e => {
+        e.target.disabled = true;
+        try { await saveProject(false); } catch (err) { showMsg(`⚠ ${err.message}`, true); }
+        finally { e.target.disabled = false; }
+      });
+      bodyEl.querySelector('#ecAutoChk').addEventListener('change', e => {
+        autoSaveEnabled = e.target.checked;
+        if (autoSaveEnabled && !activeProjectId) {
+          showMsg('Tip: Click "Save New to Cloud" once to start auto-saving this project!', false);
+        }
+      });
+
+      try {
+        await fetchProjects();
+        renderProjectListOnly();
+      } catch (e) {
+        showMsg(`⚠ ${e.message}`, true);
+        renderProjectListOnly();
+      }
+    }
+
+    function openModal() {
+      backdrop.classList.add('open');
+      renderModalBody();
+    }
+    function closeModal() {
+      backdrop.classList.remove('open');
+    }
+
+    backdrop.querySelector('#ecBtnClose').addEventListener('click', closeModal);
+    backdrop.addEventListener('click', e => { if (e.target === backdrop) closeModal(); });
+    if (triggerBtn) triggerBtn.addEventListener('click', openModal);
+
+    // Background Auto-Save every 12 seconds when enabled & an active cloud project is open
+    autoTimer = setInterval(async () => {
+      if (!autoSaveEnabled || !activeProjectId) return;
+      const s = loadSession();
+      if (!s || !s.access_token) return;
+      try {
+        const snap = cfg.getSnapshot();
+        const hash = JSON.stringify(snap);
+        if (hash === lastSavedHash) return;
+        const modSummary = cfg.getModuleSummary ? cfg.getModuleSummary() : '';
+        await restRequest(
+          'PATCH',
+          `saved_projects?id=eq.${encodeURIComponent(activeProjectId)}`,
+          { name: activeProjectName, module: modSummary, payload: snap, updated_at: new Date().toISOString() }
+        );
+        lastSavedHash = hash;
+        updateTriggerButton();
+      } catch (e) {}
+    }, 12000);
+
+    updateTriggerButton();
+    return { openModal, closeModal, updateTriggerButton };
+  }
+
+  global.EngCloudSync = { init, SUPABASE_URL };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+/**
  * SurveyLab Studio — Interactive UI Controller (CE321 Auto Leveling)
  * Supports instant recalculation without losing focus while typing in tables,
  * toggleable step-by-step derivations, CSV export, SVG download, and Print/PDF lab reports.
@@ -5813,6 +6385,111 @@ body {
     buildLandAreaTables(); computeLandAreaOnly();
     buildCeTableRows(); computeCeOnly();
     computeBmOnly(true);
+
+    // Connect Supabase Cloud Save & Phone-to-Laptop Sync
+    if (window.EngCloudSync) {
+      const tabNames = {
+        'tab-diff': '1. Differential Leveling',
+        'tab-long': '2. Longitudinal Profile',
+        'tab-xs': '3. Cross-Section Profile',
+        'tab-vol': '4. Area & Volume',
+        'tab-ce321': '5. Combined Long + Cross-Section'
+      };
+      const volSubNames = {
+        'sub-grid': '4A. Grid Volume',
+        'sub-area': '4B. Land Area',
+        'sub-road': '4C. Road Earthwork'
+      };
+      const setVal = (id, v) => { const el = $(id); if (el && v !== undefined && v !== null) el.value = String(v); };
+
+      window.EngCloudSync.init({
+        appId: 'surveylab',
+        theme: 'light',
+        triggerBtnId: 'btnCloudSync',
+        getDefaultName: () => {
+          if (activeTab === 'tab-ce321') {
+            const pts = (state.ce.rows || []).map(r => r.pointId).filter(Boolean);
+            return pts.length >= 2 ? `Survey ${pts[0]} to ${pts[pts.length - 1]}` : 'Combined Road Survey';
+          }
+          if (activeTab === 'tab-vol' && activeVolSub === 'sub-grid') {
+            return `Grid Volume (${$('g_cols')?.value || 5}x${$('g_rows')?.value || 4})`;
+          }
+          if (activeTab === 'tab-vol' && activeVolSub === 'sub-area') {
+            return `Land Area (${(state.area.corners || []).length} pts)`;
+          }
+          return `${tabNames[activeTab] || 'SurveyLab'} Project`;
+        },
+        getModuleSummary: () => {
+          if (activeTab === 'tab-vol') return volSubNames[activeVolSub] || '4. Area & Volume';
+          if (activeTab === 'tab-ce321') {
+            const rows = (state.ce.rows || []).length;
+            return `5. Combined (${rows} rows)`;
+          }
+          return tabNames[activeTab] || 'SurveyLab Studio';
+        },
+        getSnapshot: () => ({
+          version: 1,
+          activeTab,
+          activeVolSub,
+          diff: JSON.parse(JSON.stringify(state.diff)),
+          long: JSON.parse(JSON.stringify(state.long)),
+          xs: JSON.parse(JSON.stringify(state.xs)),
+          vol: JSON.parse(JSON.stringify(state.vol)),
+          grid: JSON.parse(JSON.stringify(state.grid)),
+          area: JSON.parse(JSON.stringify(state.area)),
+          ce: JSON.parse(JSON.stringify(state.ce)),
+          bm: JSON.parse(JSON.stringify(state.bm)),
+          ui: {
+            d_startRL: $('d_startRL')?.value, d_closeRL: $('d_closeRL')?.value, d_allowMode: $('d_allowMode')?.value, d_customMm: $('d_customMm')?.value,
+            l_startRL: $('l_startRL')?.value, l_formRL: $('l_formRL')?.value, l_grade: $('l_grade')?.value, l_exag: $('l_exag')?.value,
+            x_station: $('x_station')?.value, x_mode: $('x_mode')?.value, x_hi: $('x_hi')?.value, x_formRL: $('x_formRL')?.value, x_width: $('x_width')?.value, x_cutSlope: $('x_cutSlope')?.value, x_fillSlope: $('x_fillSlope')?.value,
+            g_cols: $('g_cols')?.value, g_rows: $('g_rows')?.value, g_cellA: $('g_cellA')?.value, g_cellB: $('g_cellB')?.value, g_mode: $('g_mode')?.value, g_bmLabel: $('g_bmLabel')?.value, g_bmRL: $('g_bmRL')?.value, g_bsBM: $('g_bsBM')?.value, g_targetRL: $('g_targetRL')?.value,
+            a_mode: $('a_mode')?.value, a_closeLoop: Boolean($('a_closeLoop')?.checked),
+            c_startRL: $('c_startRL')?.value, c_closeRL: $('c_closeRL')?.value, c_offsets: $('c_offsets')?.value, c_clIdx: $('c_clIdx')?.value, c_useForm: Boolean($('c_useForm')?.checked), c_formStart: $('c_formStart')?.value, c_grade: $('c_grade')?.value, c_exag: $('c_exag')?.value,
+            bm_mode: $('bm_mode')?.value, bm_order: $('bm_order')?.value, bm_fixedAllow: $('bm_fixedAllow')?.value, bm_unit: $('bm_unit')?.value, bm_closeTarget: $('bm_closeTarget')?.value
+          }
+        }),
+        applySnapshot: (snap) => {
+          if (!snap || typeof snap !== 'object') return;
+          if (snap.diff) state.diff = JSON.parse(JSON.stringify(snap.diff));
+          if (snap.long) state.long = JSON.parse(JSON.stringify(snap.long));
+          if (snap.xs) state.xs = JSON.parse(JSON.stringify(snap.xs));
+          if (snap.vol) state.vol = JSON.parse(JSON.stringify(snap.vol));
+          if (snap.grid) state.grid = JSON.parse(JSON.stringify(snap.grid));
+          if (snap.area) state.area = JSON.parse(JSON.stringify(snap.area));
+          if (snap.ce) state.ce = JSON.parse(JSON.stringify(snap.ce));
+          if (snap.bm) state.bm = JSON.parse(JSON.stringify(snap.bm));
+
+          const ui = snap.ui || {};
+          ['d_startRL', 'd_closeRL', 'd_allowMode', 'd_customMm',
+            'l_startRL', 'l_formRL', 'l_grade', 'l_exag',
+            'x_station', 'x_mode', 'x_hi', 'x_formRL', 'x_width', 'x_cutSlope', 'x_fillSlope',
+            'g_cols', 'g_rows', 'g_cellA', 'g_cellB', 'g_mode', 'g_bmLabel', 'g_bmRL', 'g_bsBM', 'g_targetRL',
+            'a_mode',
+            'c_startRL', 'c_closeRL', 'c_offsets', 'c_formStart', 'c_grade', 'c_exag',
+            'bm_mode', 'bm_order', 'bm_fixedAllow', 'bm_unit', 'bm_closeTarget'
+          ].forEach(id => { if (ui[id] !== undefined) setVal(id, ui[id]); });
+
+          if ($('a_closeLoop') && ui.a_closeLoop !== undefined) $('a_closeLoop').checked = Boolean(ui.a_closeLoop);
+          if ($('c_useForm') && ui.c_useForm !== undefined) $('c_useForm').checked = Boolean(ui.c_useForm);
+
+          buildDiffTableRows(); computeDiffOnly();
+          buildLongTableRows(); computeLongOnly();
+          buildXsTableRows(); computeXsOnly();
+          buildVolTableRows(); computeVolOnly();
+          buildGridMatrix(); computeGridOnly();
+          buildLandAreaTables(); computeLandAreaOnly();
+          buildCeTableRows();
+          if (ui.c_clIdx !== undefined) setVal('c_clIdx', ui.c_clIdx);
+          computeCeOnly();
+          if (state.bm.mode === 'manual') buildBmTableRows();
+          computeBmOnly(state.bm.mode !== 'manual');
+
+          if (snap.activeVolSub) switchVolSub(snap.activeVolSub);
+          if (snap.activeTab) switchTab(snap.activeTab);
+        }
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);
