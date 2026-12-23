@@ -1706,6 +1706,14 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
         <output id="perfOut">—</output>
       </div>
     </div>
+
+    <div class="sheet-group">
+      <div class="sheet-row">
+        <span>On-device autosave</span>
+        <output id="draftOut">—</output>
+        <p class="hint">Work is kept automatically in this browser, on this device only. Use Cloud save to access it on other devices.</p>
+      </div>
+    </div>
   </dialog>
 
 <script>
@@ -7340,6 +7348,137 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
   }
 
   // =========================================================================
+  // WORKSPACE SNAPSHOT & ON-DEVICE COPY — localStorage key surveylab_draft_v1
+  // =========================================================================
+  const DRAFT_KEY = 'surveylab_draft_v1';
+  let lastDraft = '';
+  let draftTimer = 0;
+  let draftFailed = false;
+
+  /** Runs pending calculations and returns a plain-object copy of all module data, control values, and the open tab. */
+  function captureWorkspace() {
+    flush();
+    return {
+      version: 1,
+      activeTab,
+      activeVolSub,
+      diff: JSON.parse(JSON.stringify(state.diff)),
+      long: JSON.parse(JSON.stringify(state.long)),
+      xs: JSON.parse(JSON.stringify(state.xs)),
+      vol: JSON.parse(JSON.stringify(state.vol)),
+      grid: JSON.parse(JSON.stringify(state.grid)),
+      area: JSON.parse(JSON.stringify(state.area)),
+      ce: JSON.parse(JSON.stringify(state.ce)),
+      bm: JSON.parse(JSON.stringify(state.bm)),
+      ui: {
+        d_startRL: $('d_startRL')?.value, d_closeRL: $('d_closeRL')?.value, d_allowMode: $('d_allowMode')?.value, d_customMm: $('d_customMm')?.value,
+        l_startRL: $('l_startRL')?.value, l_formRL: $('l_formRL')?.value, l_grade: $('l_grade')?.value, l_exag: $('l_exag')?.value,
+        x_station: $('x_station')?.value, x_mode: $('x_mode')?.value, x_hi: $('x_hi')?.value, x_formRL: $('x_formRL')?.value, x_width: $('x_width')?.value, x_cutSlope: $('x_cutSlope')?.value, x_fillSlope: $('x_fillSlope')?.value,
+        g_cols: $('g_cols')?.value, g_rows: $('g_rows')?.value, g_cellA: $('g_cellA')?.value, g_cellB: $('g_cellB')?.value, g_mode: $('g_mode')?.value, g_bmLabel: $('g_bmLabel')?.value, g_bmRL: $('g_bmRL')?.value, g_bsBM: $('g_bsBM')?.value, g_targetRL: $('g_targetRL')?.value,
+        a_mode: $('a_mode')?.value, a_closeLoop: Boolean($('a_closeLoop')?.checked),
+        c_startRL: $('c_startRL')?.value, c_closeRL: $('c_closeRL')?.value, c_offsets: $('c_offsets')?.value, c_clIdx: $('c_clIdx')?.value, c_useForm: Boolean($('c_useForm')?.checked), c_formStart: $('c_formStart')?.value, c_grade: $('c_grade')?.value, c_exag: $('c_exag')?.value,
+        bm_mode: $('bm_mode')?.value, bm_order: $('bm_order')?.value, bm_fixedAllow: $('bm_fixedAllow')?.value, bm_unit: $('bm_unit')?.value, bm_closeTarget: $('bm_closeTarget')?.value
+      }
+    };
+  }
+
+  /** Replaces all module data and control values from a snapshot, rebuilds tables, recalculates, and returns undefined. */
+  function applyWorkspace(snap) {
+    const setVal = (id, v) => { const el = $(id); if (el && v !== undefined && v !== null) el.value = String(v); };
+    flush();
+    hideToast();
+    if (!snap || typeof snap !== 'object') return;
+    if (snap.diff) state.diff = JSON.parse(JSON.stringify(snap.diff));
+    if (snap.long) state.long = JSON.parse(JSON.stringify(snap.long));
+    if (snap.xs) state.xs = JSON.parse(JSON.stringify(snap.xs));
+    if (snap.vol) state.vol = JSON.parse(JSON.stringify(snap.vol));
+    if (snap.grid) state.grid = JSON.parse(JSON.stringify(snap.grid));
+    if (snap.area) state.area = JSON.parse(JSON.stringify(snap.area));
+    if (snap.ce) state.ce = JSON.parse(JSON.stringify(snap.ce));
+    if (snap.bm) state.bm = JSON.parse(JSON.stringify(snap.bm));
+
+    const ui = snap.ui || {};
+    ['d_startRL', 'd_closeRL', 'd_allowMode', 'd_customMm',
+      'l_startRL', 'l_formRL', 'l_grade', 'l_exag',
+      'x_station', 'x_mode', 'x_hi', 'x_formRL', 'x_width', 'x_cutSlope', 'x_fillSlope',
+      'g_cols', 'g_rows', 'g_cellA', 'g_cellB', 'g_mode', 'g_bmLabel', 'g_bmRL', 'g_bsBM', 'g_targetRL',
+      'a_mode',
+      'c_startRL', 'c_closeRL', 'c_offsets', 'c_formStart', 'c_grade', 'c_exag',
+      'bm_mode', 'bm_order', 'bm_fixedAllow', 'bm_unit', 'bm_closeTarget'
+    ].forEach(id => { if (ui[id] !== undefined) setVal(id, ui[id]); });
+
+    if ($('a_closeLoop') && ui.a_closeLoop !== undefined) $('a_closeLoop').checked = Boolean(ui.a_closeLoop);
+    if ($('c_useForm') && ui.c_useForm !== undefined) $('c_useForm').checked = Boolean(ui.c_useForm);
+
+    buildDiffTableRows(); runModule('diff');
+    buildLongTableRows(); runModule('long');
+    buildXsTableRows(); runModule('xs');
+    buildVolTableRows(); runModule('vol');
+    buildGridMatrix(); runModule('grid');
+    buildLandAreaTables(); runModule('area');
+    buildCeTableRows();
+    if (ui.c_clIdx !== undefined) setVal('c_clIdx', ui.c_clIdx);
+    runModule('ce');
+    if (state.bm.mode === 'manual') buildBmTableRows();
+    runModule('bm');
+
+    if (snap.activeVolSub) switchVolSub(snap.activeVolSub);
+    if (snap.activeTab) switchTab(snap.activeTab);
+  }
+
+  /** Writes the workspace to localStorage if it changed since the last copy, updates the status row, and returns undefined. */
+  function saveDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = 0;
+    const json = JSON.stringify(captureWorkspace());
+    if (json === lastDraft) return;
+    const at = Date.now();
+    try {
+      localStorage.setItem(DRAFT_KEY, `{"savedAt":${at},"data":${json}}`);
+    } catch (e) {
+      if (!draftFailed) toast('Could not save a local copy in this browser. Use Cloud save to keep your work.');
+      draftFailed = true;
+      $('draftOut').textContent = 'Not saved';
+      return;
+    }
+    lastDraft = json;
+    draftFailed = false;
+    showDraftTime(at);
+  }
+
+  function showDraftTime(at) {
+    $('draftOut').textContent = new Date(at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  /** Schedules a draft save half a second after the latest edit and returns undefined. */
+  function queueDraft() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 500);
+  }
+
+  /** Applies the stored copy at startup, falling back to sample data if it is unreadable, and returns undefined. */
+  function restoreDraft() {
+    const sample = captureWorkspace();
+    lastDraft = JSON.stringify(sample);
+    let raw = null;
+    try { raw = localStorage.getItem(DRAFT_KEY); } catch (e) {}
+    if (!raw) return;
+    try {
+      const saved = JSON.parse(raw);
+      if (!saved.data || !saved.data.diff) throw new Error('Empty copy');
+      applyWorkspace(saved.data);
+      lastDraft = JSON.stringify(captureWorkspace());
+      showDraftTime(saved.savedAt);
+      const work = w => JSON.stringify({ ...w, activeTab: '', activeVolSub: '' });
+      if (work(saved.data) !== work(sample)) toast('Restored your work from this browser.');
+    } catch (e) {
+      // Keep the unreadable copy aside so the next save does not destroy it
+      try { localStorage.setItem(`${DRAFT_KEY}_unreadable`, raw); } catch (err) {}
+      applyWorkspace(sample);
+    }
+  }
+
+  // =========================================================================
   // CSV EXPORT & SVG DOWNLOAD
   // =========================================================================
   /** Creates a temporary Blob URL and triggers a browser file download for the given text, filename, and MIME type, returning undefined. */
@@ -8258,7 +8397,6 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
         'sub-area': '4B. Land Area',
         'sub-road': '4C. Road Earthwork'
       };
-      const setVal = (id, v) => { const el = $(id); if (el && v !== undefined && v !== null) el.value = String(v); };
 
       window.EngCloudSync.init({
         appId: 'surveylab',
@@ -8285,74 +8423,15 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
           }
           return tabNames[activeTab] || 'SurveyLab Studio';
         },
-        getSnapshot: () => {
-          flush();
-          return {
-            version: 1,
-            activeTab,
-            activeVolSub,
-            diff: JSON.parse(JSON.stringify(state.diff)),
-            long: JSON.parse(JSON.stringify(state.long)),
-            xs: JSON.parse(JSON.stringify(state.xs)),
-            vol: JSON.parse(JSON.stringify(state.vol)),
-            grid: JSON.parse(JSON.stringify(state.grid)),
-            area: JSON.parse(JSON.stringify(state.area)),
-            ce: JSON.parse(JSON.stringify(state.ce)),
-            bm: JSON.parse(JSON.stringify(state.bm)),
-            ui: {
-              d_startRL: $('d_startRL')?.value, d_closeRL: $('d_closeRL')?.value, d_allowMode: $('d_allowMode')?.value, d_customMm: $('d_customMm')?.value,
-              l_startRL: $('l_startRL')?.value, l_formRL: $('l_formRL')?.value, l_grade: $('l_grade')?.value, l_exag: $('l_exag')?.value,
-              x_station: $('x_station')?.value, x_mode: $('x_mode')?.value, x_hi: $('x_hi')?.value, x_formRL: $('x_formRL')?.value, x_width: $('x_width')?.value, x_cutSlope: $('x_cutSlope')?.value, x_fillSlope: $('x_fillSlope')?.value,
-              g_cols: $('g_cols')?.value, g_rows: $('g_rows')?.value, g_cellA: $('g_cellA')?.value, g_cellB: $('g_cellB')?.value, g_mode: $('g_mode')?.value, g_bmLabel: $('g_bmLabel')?.value, g_bmRL: $('g_bmRL')?.value, g_bsBM: $('g_bsBM')?.value, g_targetRL: $('g_targetRL')?.value,
-              a_mode: $('a_mode')?.value, a_closeLoop: Boolean($('a_closeLoop')?.checked),
-              c_startRL: $('c_startRL')?.value, c_closeRL: $('c_closeRL')?.value, c_offsets: $('c_offsets')?.value, c_clIdx: $('c_clIdx')?.value, c_useForm: Boolean($('c_useForm')?.checked), c_formStart: $('c_formStart')?.value, c_grade: $('c_grade')?.value, c_exag: $('c_exag')?.value,
-              bm_mode: $('bm_mode')?.value, bm_order: $('bm_order')?.value, bm_fixedAllow: $('bm_fixedAllow')?.value, bm_unit: $('bm_unit')?.value, bm_closeTarget: $('bm_closeTarget')?.value
-            }
-          };
-        },
-        applySnapshot: (snap) => {
-          flush();
-          hideToast();
-          if (!snap || typeof snap !== 'object') return;
-          if (snap.diff) state.diff = JSON.parse(JSON.stringify(snap.diff));
-          if (snap.long) state.long = JSON.parse(JSON.stringify(snap.long));
-          if (snap.xs) state.xs = JSON.parse(JSON.stringify(snap.xs));
-          if (snap.vol) state.vol = JSON.parse(JSON.stringify(snap.vol));
-          if (snap.grid) state.grid = JSON.parse(JSON.stringify(snap.grid));
-          if (snap.area) state.area = JSON.parse(JSON.stringify(snap.area));
-          if (snap.ce) state.ce = JSON.parse(JSON.stringify(snap.ce));
-          if (snap.bm) state.bm = JSON.parse(JSON.stringify(snap.bm));
-
-          const ui = snap.ui || {};
-          ['d_startRL', 'd_closeRL', 'd_allowMode', 'd_customMm',
-            'l_startRL', 'l_formRL', 'l_grade', 'l_exag',
-            'x_station', 'x_mode', 'x_hi', 'x_formRL', 'x_width', 'x_cutSlope', 'x_fillSlope',
-            'g_cols', 'g_rows', 'g_cellA', 'g_cellB', 'g_mode', 'g_bmLabel', 'g_bmRL', 'g_bsBM', 'g_targetRL',
-            'a_mode',
-            'c_startRL', 'c_closeRL', 'c_offsets', 'c_formStart', 'c_grade', 'c_exag',
-            'bm_mode', 'bm_order', 'bm_fixedAllow', 'bm_unit', 'bm_closeTarget'
-          ].forEach(id => { if (ui[id] !== undefined) setVal(id, ui[id]); });
-
-          if ($('a_closeLoop') && ui.a_closeLoop !== undefined) $('a_closeLoop').checked = Boolean(ui.a_closeLoop);
-          if ($('c_useForm') && ui.c_useForm !== undefined) $('c_useForm').checked = Boolean(ui.c_useForm);
-
-          buildDiffTableRows(); runModule('diff');
-          buildLongTableRows(); runModule('long');
-          buildXsTableRows(); runModule('xs');
-          buildVolTableRows(); runModule('vol');
-          buildGridMatrix(); runModule('grid');
-          buildLandAreaTables(); runModule('area');
-          buildCeTableRows();
-          if (ui.c_clIdx !== undefined) setVal('c_clIdx', ui.c_clIdx);
-          runModule('ce');
-          if (state.bm.mode === 'manual') buildBmTableRows();
-          runModule('bm');
-
-          if (snap.activeVolSub) switchVolSub(snap.activeVolSub);
-          if (snap.activeTab) switchTab(snap.activeTab);
-        }
+        getSnapshot: captureWorkspace,
+        applySnapshot: (snap) => { applyWorkspace(snap); queueDraft(); }
       });
     }
+
+    restoreDraft();
+    ['input', 'change', 'click'].forEach(type => document.addEventListener(type, queueDraft, true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveDraft(); });
+    window.addEventListener('pagehide', saveDraft);
 
     // Ensure help tooltips remain authoritative after optional cloud-sync setup
     Object.keys(window.SurveyHelp || {}).forEach(key => {
