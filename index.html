@@ -2588,28 +2588,27 @@ body {
       }
     }
 
-    // Check 5 & 7: Per-Setup Sight Balance, Max Range & Unclosed Setup Check
+    // Check 5 & 7: Max Readable Sight Range, Cumulative Loop Sight Balance & Unclosed Setup Check
+    let sumDbs = 0, sumDfs = 0, closedWithStadia = 0;
+    let lastClosedSetup = null;
     for (const s of setups) {
-      if (s.dBS !== null && s.dBS > 85) {
+      if (s.dBS !== null && s.dBS > 100) {
         addIssue(s.setupNum, 'warn', s.fromRowIdx, ['bsTop', 'bsBot'], s.fromPoint,
           `Very Long BS Sight in Setup L${s.setupNum} (${fmt(s.dBS, 1)} m)`,
-          'Sights longer than ~80 m reduce millimeter reading accuracy.',
-          'Keep instrument closer to the staff (< 60–80 m) on future setups.');
+          'Sights longer than ~100 m reduce millimeter reading accuracy (or check for a TOP/BOT typo).',
+          'Confirm BS TOP and BS BOT readings, or place the tripod closer on future setups.');
       }
-      if (s.dFS !== null && s.dFS > 85) {
+      if (s.dFS !== null && s.dFS > 100) {
         addIssue(s.setupNum, 'warn', s.toRowIdx, ['fsTop', 'fsBot'], s.toPoint,
           `Very Long FS Sight in Setup L${s.setupNum} (${fmt(s.dFS, 1)} m)`,
-          'Sights longer than ~80 m reduce millimeter reading accuracy.',
-          'Place the next Turning Point closer (< 60–80 m).');
+          'Sights longer than ~100 m reduce millimeter reading accuracy (or check for a TOP/BOT typo).',
+          'Confirm FS TOP and FS BOT readings, or place the Turning Point closer.');
       }
       if (s.dBS !== null && s.dFS !== null) {
-        const balDiff = Math.abs(s.dBS - s.dFS);
-        if (balDiff > 30) {
-          addIssue(s.setupNum, 'warn', s.toRowIdx, ['fsTop', 'fsBot'], `${s.fromPoint}→${s.toPoint}`,
-            `Large BS/FS Sight Imbalance in Setup L${s.setupNum} (Δ = ${fmt(balDiff, 1)} m)`,
-            `D_BS = ${fmt(s.dBS, 1)} m vs D_FS = ${fmt(s.dFS, 1)} m (difference ${fmt(balDiff, 1)} m > 30 m).`,
-            'This is OK if needed for clear line-of-sight around a road turn, just try to balance total ΣD_BS ≈ ΣD_FS across the loop.');
-        }
+        sumDbs += s.dBS;
+        sumDfs += s.dFS;
+        closedWithStadia++;
+        lastClosedSetup = s;
       }
       if (!s.closed) {
         const isLastSetup = s.setupNum === setups[setups.length - 1].setupNum;
@@ -2620,6 +2619,14 @@ body {
             'If this is your final closing point, leave BS blank; otherwise add the next stations + closing TP/TBM with FS.');
         }
       }
+    }
+    // Check total cumulative ΣD_BS vs ΣD_FS across the whole traverse (individual TP setups are free to vary for clear sightlines)
+    if (closedWithStadia >= 2 && lastClosedSetup && Math.abs(sumDbs - sumDfs) > 50) {
+      const cumDiff = Math.abs(sumDbs - sumDfs);
+      addIssue(lastClosedSetup.setupNum, 'warn', lastClosedSetup.toRowIdx, [], 'Total Loop',
+        `Cumulative Loop Sight Imbalance (|ΣD_BS − ΣD_FS| = ${fmt(cumDiff, 1)} m)`,
+        `Total ΣD_BS = ${fmt(sumDbs, 1)} m vs Total ΣD_FS = ${fmt(sumDfs, 1)} m (net difference ${fmt(cumDiff, 1)} m > 50 m).`,
+        'Individual TP distances are fine for clear sightlines, just try to roughly balance total ΣD_BS ≈ ΣD_FS before closing the loop.');
     }
 
     // Finalize each setup's summary badge
