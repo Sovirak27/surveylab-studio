@@ -8113,11 +8113,10 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
     ['a_mode', 'a_closeLoop'].forEach(id => $(id).addEventListener('change', () => runNow('area')));
     $('a_addRow').addEventListener('click', () => {
       if ($('a_mode').value === 'direct') {
-        state.area.triangles.push({ name: `Triangle ${state.area.triangles.length + 1}`, a: 10, b: 10, angleC: 60 });
+        state.area.triangles.push({ name: `Triangle ${state.area.triangles.length + 1}`, a: '', b: '', angleC: '' });
       } else {
         const nextChar = String.fromCharCode(65 + (state.area.corners.length % 26));
-        const lastAng = state.area.corners.length > 0 ? Number(state.area.corners[state.area.corners.length - 1].angle) || 0 : 0;
-        state.area.corners.push({ point: nextChar, top: '', bot: '', dist: 30, angle: Math.min(355, lastAng + 45) });
+        state.area.corners.push({ point: nextChar, top: '', bot: '', dist: '', angle: '' });
       }
       buildLandAreaTables(); runNow('area');
     });
@@ -8127,9 +8126,9 @@ html[data-fx="lite"] *, html[data-fx="lite"] *::before, html[data-fx="lite"] *::
         state.area.triangles = [{ name: 'Triangle 1', a: '', b: '', angleC: '' }];
       } else {
         state.area.corners = [
-          { point: 'A', top: '', bot: '', dist: '', angle: 0 },
-          { point: 'B', top: '', bot: '', dist: '', angle: 90 },
-          { point: 'C', top: '', bot: '', dist: '', angle: 180 }
+          { point: 'A', top: '', bot: '', dist: '', angle: '' },
+          { point: 'B', top: '', bot: '', dist: '', angle: '' },
+          { point: 'C', top: '', bot: '', dist: '', angle: '' }
         ];
       }
       buildLandAreaTables(); runNow('area');
